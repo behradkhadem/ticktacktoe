@@ -6,7 +6,7 @@ Tick Tack Toe is an offline Flutter game for Android and iOS. Play as X against 
 
 - Flutter 3.44.8 with Dart 3.12.2 was used for development and verification.
 - For Android, install Android Studio or the SDK command-line tools and accept the SDK licenses. The Windows build uses SDK platform and build-tools 36.0.0 and Android Studio’s OpenJDK 21.0.10. Use Git Bash on Windows to run the build script.
-- For iOS, use macOS with Xcode, its command-line tools, and an installed iOS simulator runtime. Complete Xcode’s first-launch setup before building.
+- For iOS, use macOS with Xcode 15 or later (16 or later recommended by Flutter 3.44), its command-line tools, and iOS platform support. Install an iOS Simulator runtime to run Simulator tests. Complete Xcode’s first-launch setup before building. Keep Flutter’s default Swift Package Manager integration enabled. [Flutter iOS setup](https://docs.flutter.dev/platform-integration/ios/setup)
 - For device tests, connect and unlock an Android phone with USB debugging enabled, or start an iOS simulator on macOS.
 
 ```sh
@@ -17,7 +17,7 @@ flutter devices
 flutter run -d <device-id>
 ```
 
-Initial builds need access to pub.dev, Google Maven, and the SQLite native binaries on GitHub Releases. Installed builds play and save locally without a network connection.
+Initial builds need access to pub.dev and the platform build dependencies, including Google Maven for Android and the pinned SQLite binaries on GitHub Releases. Installed builds play and save locally without a network connection.
 
 ## Build
 
@@ -25,8 +25,19 @@ Initial builds need access to pub.dev, Google Maven, and the SQLite native binar
 | --- | --- | --- |
 | Android | `bash scripts/build_android.sh` | `build/app/outputs/flutter-apk/app-release.apk` |
 | iOS simulator | `bash scripts/build_ios.sh` | Expected at `build/ios/iphonesimulator/Runner.app` |
+| iPhone release (unsigned) | `bash scripts/build_ios.sh --device` | Expected at `build/ios/iphoneos/Runner.app` |
 
-Both scripts resolve dependencies and regenerate the checked-in Drift source. The Android APK is a release build signed with the template’s local debug key. The iOS script checks for macOS and Xcode before building a debug simulator app without production signing.
+Both scripts resolve dependencies and regenerate the checked-in Drift source. The Android APK is a release build signed with the template’s local debug key. The iOS script checks the selected Xcode SDK and looks for the app executable and the embedded Flutter, app, SQLite and Objective-C frameworks. The project declares iOS 13.0 as its deployment target. Use a modern Simulator runtime on Apple Silicon, since the pinned arm64 Simulator SQLite binary requires iOS 14.0 or later.
+
+For a physical iPhone, prepare the project on macOS with `flutter build ios --config-only --no-codesign`, then open `ios/Runner.xcworkspace` in Xcode. In **Runner → Signing & Capabilities**, select your Apple development team and enable automatic signing. The team must be able to provision `com.example.ticktacktoe`. Pair and trust the iPhone, enable Developer Mode if prompted, and run `flutter run --release -d <device-id>` to install a signed Release build for the standalone offline and restoration checks. The `--device` script is a compile and packaging check. [Flutter iOS signing and deployment](https://docs.flutter.dev/deployment/ios)
+
+After the device build, verify that both storage libraries report platform `IOS` in their Mach-O build metadata. This catches a Simulator framework in the iPhone bundle even when both use ARM64.
+
+```sh
+app=build/ios/iphoneos/Runner.app
+xcrun vtool -show-build "$app/Frameworks/sqlite3.framework/sqlite3"
+xcrun vtool -show-build "$app/Frameworks/objective_c.framework/objective_c"
+```
 
 ## Tests
 
@@ -76,5 +87,5 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 - At `6733432`, formatting, analysis, all 82 local tests, and both integration scenarios on the Pixel 8 API 34 emulator passed. The integration scenarios also previously passed on a Samsung SM S721B running Android 17.
 - The standard Android script hit a SQLite download timeout and then HTTP 403 for AndroidX Test metadata on retry. A temporary Gradle init script using cached dependencies let the release build and emulator integration tests complete. A standard Android build still needs verification. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
 - The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry on the Pixel 8 emulator and previously on the Samsung phone. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
-- iOS build, installation, offline play, and process-restoration checks require macOS with Xcode and an iOS test target. They remain open on the Windows host.
+- The iOS Runner configuration and pinned SQLite binaries passed static review on Windows. Xcode builds, installation, offline play, and process restoration remain open and require macOS and an iOS test target.
 - GitHub submission is pending. The local checkout has no configured remote.
