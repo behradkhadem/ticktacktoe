@@ -14,6 +14,7 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/repository/game_repository.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/view/widgets/game_board.dart';
 
 import 'features/tic_tac_toe/fake_game_repository.dart';
 
@@ -134,6 +135,56 @@ void main() {
     expect(repository.reads, 1);
     expect(repository.ended, isEmpty);
   });
+
+  for (final (size, textScale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(320, 568), 2.0),
+  ]) {
+    testWidgets('board stays in place through a turn at ${size.width}px', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final humanSave = Completer<void>();
+      final computerSave = Completer<void>();
+      addTearDown(() {
+        if (!humanSave.isCompleted) humanSave.complete();
+        if (!computerSave.isCompleted) computerSave.complete();
+      });
+      repository.beforeSave = (session) =>
+          session.currentTurn == Player.computer
+          ? humanSave.future
+          : computerSave.future;
+
+      await open(tester);
+      await tap(tester, control('new_game'));
+      final firstCell = control('cell_0');
+      await tester.ensureVisible(firstCell);
+      await tester.pumpAndSettle();
+      final board = find.byType(GameBoard);
+      final initialBounds = tester.getRect(board);
+
+      await tester.tap(firstCell);
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(tester.getRect(board), initialBounds, reason: 'Saving the X move');
+
+      humanSave.complete();
+      await tester.pump();
+      expect(find.bySemanticsLabel('Computer’s turn · O'), findsOneWidget);
+      expect(find.bySemanticsLabel('Your turn · X'), findsNothing);
+      expect(tester.getRect(board), initialBounds, reason: 'Computer’s turn');
+
+      computerSave.complete();
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Your turn · X'), findsOneWidget);
+      expect(find.bySemanticsLabel('Computer’s turn · O'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.getRect(board), initialBounds, reason: 'Back to your turn');
+    });
+  }
 
   testWidgets(
     'both replacement paths confirm, archive once, and keep the right difficulty',

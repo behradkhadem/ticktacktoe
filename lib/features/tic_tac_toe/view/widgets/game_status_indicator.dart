@@ -22,12 +22,12 @@ class GameStatusIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final statusText = status == GameStatus.inProgress
+    final statusIndex = status == GameStatus.inProgress
         ? switch (currentTurn) {
-            Player.human => 'Your turn · X',
-            Player.computer => 'Computer’s turn · O',
+            Player.human => 0,
+            Player.computer => 1,
           }
-        : status.label;
+        : 2;
     return Column(
       children: [
         Text(
@@ -40,10 +40,22 @@ class GameStatusIndicator extends StatelessWidget {
         const SizedBox(height: AppSpacing.small),
         Semantics(
           liveRegion: true,
-          child: Text(
-            statusText,
-            style: theme.textTheme.headlineSmall,
-            textAlign: TextAlign.center,
+          // Size for either turn, including when the longer label wraps.
+          child: IndexedStack(
+            index: statusIndex,
+            alignment: Alignment.center,
+            children: [
+              for (final label in [
+                'Your turn · X',
+                'Computer’s turn · O',
+                if (status != GameStatus.inProgress) status.label,
+              ])
+                Text(
+                  label,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.small),

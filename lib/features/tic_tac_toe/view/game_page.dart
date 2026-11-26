@@ -56,11 +56,16 @@ class GamePage extends StatelessWidget {
                               HumanMoveRequested(index),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.medium),
-                          if (state.isWorking)
-                            const LinearProgressIndicator(
-                              semanticsLabel: 'Saving game',
-                            ),
+                          SizedBox(
+                            height: AppSpacing.medium,
+                            child: state.isWorking
+                                ? const Center(
+                                    child: LinearProgressIndicator(
+                                      semanticsLabel: 'Saving game',
+                                    ),
+                                  )
+                                : null,
+                          ),
                           if (state.failure case final failure?)
                             RetryMessage(
                               message: failure.message,
