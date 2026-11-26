@@ -7,7 +7,6 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_session.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
 
 import '../fake_game_repository.dart';
 
@@ -15,21 +14,10 @@ void main() {
   const engine = GameEngine();
   late FakeGameRepository repository;
   late GameBloc bloc;
-  late FirstAvailableStrategy easy;
-  late FirstAvailableStrategy medium;
-  late FirstAvailableStrategy hard;
 
   setUp(() {
     repository = FakeGameRepository();
-    easy = FirstAvailableStrategy();
-    medium = FirstAvailableStrategy();
-    hard = FirstAvailableStrategy();
-    bloc = GameBloc(
-      repository: repository,
-      engine: engine,
-      opponents: OpponentFactory(easy: easy, medium: medium, hard: hard),
-      now: () => testTime,
-    );
+    bloc = GameBloc(repository: repository);
     addTearDown(() async {
       if (!bloc.isClosed) await bloc.close();
     });
@@ -71,10 +59,7 @@ void main() {
       expect(state.session!.currentTurn, Player.human);
       expect(state.session!.difficulty, difficulty);
       await dispatch(const HumanMoveRequested(8), GameOperation.ready);
-      expect(
-        [easy.calls, medium.calls, hard.calls],
-        [for (final item in Difficulty.values) item == difficulty ? 1 : 0],
-      );
+      expect(repository.opponentTurns.single.difficulty, difficulty);
     });
   }
 
@@ -131,7 +116,7 @@ void main() {
     expect(bloc.state.session!.board.cells[4], Player.human);
     expect(bloc.state.session!.currentTurn, Player.human);
     expect(repository.writes, hasLength(1));
-    expect([easy.calls, medium.calls, hard.calls], [0, 0, 1]);
+    expect(repository.opponentTurns, [saved]);
     bloc
       ..add(const GameInitialized())
       ..add(const GameRetryRequested());
@@ -146,7 +131,7 @@ void main() {
     expect(bloc.state.session!.status, GameStatus.computerWon);
     expect(repository.active, isNull);
     expect(repository.ended, [bloc.state.session]);
-    expect(hard.calls, 1);
+    expect(repository.opponentTurns.single.difficulty, Difficulty.hard);
   });
 
   test(
@@ -170,7 +155,7 @@ void main() {
       bloc.add(const HumanMoveRequested(5));
       await Future<void>.delayed(Duration.zero);
       expect(repository.writes, [won.session]);
-      expect(easy.calls, 0);
+      expect(repository.opponentTurns, isEmpty);
       final restarted = await dispatch(
         const RestartRequested(),
         GameOperation.ready,
@@ -213,7 +198,7 @@ void main() {
       bloc.add(const HumanMoveRequested(7));
       await Future<void>.delayed(Duration.zero);
       expect(repository.writes, hasLength(1));
-      expect(easy.calls, 0);
+      expect(repository.opponentTurns, isEmpty);
       repository.failRead = true;
       final reload = await dispatch(
         const GameRetryRequested(),
@@ -240,12 +225,16 @@ void main() {
       () async {
         repository.active = newSession(1, Difficulty.easy);
         await initialize();
-        easy.fails = strategyFails;
-        repository.beforeSave = (session) async {
-          if (session.currentTurn == Player.human) {
-            throw StateError('save failed');
-          }
-        };
+        if (strategyFails) {
+          repository.selectOpponentMove = (_) =>
+              throw StateError('strategy failed');
+        } else {
+          repository.beforeSave = (session) async {
+            if (session.currentTurn == Player.human) {
+              throw StateError('save failed');
+            }
+          };
+        }
         final failed = await dispatch(
           const HumanMoveRequested(8),
           GameOperation.failure,
@@ -258,7 +247,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         expect(bloc.state, failed);
         repository.beforeSave = null;
-        easy.fails = false;
+        repository.selectOpponentMove = null;
         final recovered = await dispatch(
           const GameRetryRequested(),
           GameOperation.ready,
@@ -294,7 +283,7 @@ void main() {
     );
     expect(recovered.session!.board.cells[0], Player.computer);
     expect(repository.writes, hasLength(2));
-    expect(easy.calls, 1);
+    expect(repository.opponentTurns, hasLength(1));
   });
 
   for (final committed in [false, true]) {

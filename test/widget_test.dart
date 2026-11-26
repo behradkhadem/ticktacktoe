@@ -12,7 +12,6 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_session.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/repository/game_repository.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/view/widgets/game_board.dart';
 
@@ -21,18 +20,12 @@ import 'features/tic_tac_toe/fake_game_repository.dart';
 void main() {
   final locator = GetIt.instance;
   late FakeGameRepository repository;
-  late FirstAvailableStrategy strategy;
 
   setUp(() async {
     repository = FakeGameRepository();
     await ServiceLocator.setup();
     await locator.unregister<GameRepository>();
-    await locator.unregister<OpponentFactory>();
     locator.registerSingleton<GameRepository>(repository);
-    strategy = FirstAvailableStrategy();
-    locator.registerSingleton(
-      OpponentFactory(easy: strategy, medium: strategy, hard: strategy),
-    );
   });
   tearDown(locator.reset);
 
@@ -158,7 +151,7 @@ void main() {
     expect(repository.ended, isEmpty);
   });
 
-  testWidgets('waits 500 ms after saving X before calculating O', (
+  testWidgets('keeps board disabled while waiting for the opponent', (
     tester,
   ) async {
     await open(tester);
@@ -171,11 +164,11 @@ void main() {
     expect(tester.widget<OutlinedButton>(control('cell_0')).onPressed, isNull);
 
     await tester.pump(const Duration(milliseconds: 499));
-    expect(strategy.calls, 0);
+    expect(repository.opponentTurns, isEmpty);
     expect(repository.writes, hasLength(1));
 
     await tester.pump(const Duration(milliseconds: 1));
-    expect(strategy.calls, 1);
+    expect(repository.opponentTurns, hasLength(1));
     expect(repository.writes, hasLength(2));
     expect(repository.active!.board.cells[0], Player.computer);
     await tester.pumpAndSettle();

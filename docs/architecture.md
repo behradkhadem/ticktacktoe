@@ -55,24 +55,23 @@ Use `bloc/` for a feature that uses Bloc, and `cubit/` for a Cubit-only feature.
 
 ```text
 View → GameBloc / HistoryCubit → GameRepository
-       GameBloc → GameEngine / OpponentFactory
-       GameRepositoryImpl → PersistanceService
+       GameRepositoryImpl → PersistanceService / GameEngine / OpponentFactory / clock
        DriftPersistanceService implements PersistanceService
 ```
 
 | Area | Responsibility |
 |---|---|
 | View | Render ViewModel state, forward user intents and handle navigation, confirmations and other UI effects. Read immutable model values for display. Keep data access and game rules out of widgets. |
-| ViewModel | Coordinate operations, await persistence, manage subscriptions and expose immutable UI state. Access storage through the feature's repository interface. `GameBloc` also receives the pure-Dart engine and opponent factory for gameplay. |
-| Model | `data/` holds immutable game values. `GameEngine` applies the rules, and the opponent strategies propose moves. The repository defines feature-facing persistence operations and maps between storage records and game values. |
+| ViewModel | Handle intents, manage subscriptions and recovery, and expose immutable UI state. `GameBloc` and `HistoryCubit` depend on `GameRepository`. |
+| Model | `data/` holds immutable game values. `GameEngine` applies the rules, and the opponent strategies propose moves. The repository coordinates engine, opponent and storage operations, and maps storage records to game values. |
 | Core | Own app-wide services and infrastructure. Put a service's abstract interface in its own core directory and its implementation in `impl/`. Core services have no feature imports. Feature-to-feature imports are disallowed. App wiring in `core/di` and `core/routes` can assemble features. |
 
-The Waggy reference informs the feature layout, dependency direction, constructor injection and controller conventions. This project's gameplay requires `GameBloc` to call its own pure model logic as well as the repository. The engine stays independently testable, and the repository stays focused on persistence.
+The Waggy reference informs the feature layout, dependency direction, constructor injection and controller conventions. The engine and strategies are independently testable pure Dart components. The repository lets operation failures propagate to the ViewModel, which logs them and publishes actionable UI state.
 
 ## Persistence boundary
 
-- `GameRepository` remains an `abstract interface class` with `getActiveSession`, `createOrReplaceActive`, `saveSession` and `watchHistory`. Consumers receive `GameSession` values and use `Difficulty` when requesting a new game.
-- `GameRepositoryImpl` implements that contract with a required named `PersistanceService` dependency stored in a private field. It converts between feature values and `GameSessionRecord`, including stable encodings for marks, enums and UTC timestamps. Keep decoded-session validation in the feature model.
+- `GameRepository` exposes `getActiveSession`, `createOrReplaceActive`, `playHumanMove`, `playOpponentMove`, `saveSession` and `watchHistory`. The two play operations each return a committed snapshot.
+- `GameRepositoryImpl` uses an injected `PersistanceService`, `GameEngine`, `OpponentFactory` and clock. It converts between feature values and `GameSessionRecord`, including stable encodings for marks, enums and UTC timestamps. Keep decoded-session validation in the feature model.
 - `PersistanceService` defines typed local storage operations and `close()`. `GameSessionRecord` describes the persisted fields using Dart value types. It carries no Drift or feature types. The service no longer inherits `GameRepository`, and the repository and service are separate instances.
 - `DriftPersistanceService` owns SQLite opening and closing, schema, constraints, queries, reactive history and transactions. It maps generated Drift rows to the storage record. Keep archive-and-replace as one service operation. Apply the repository's synchronous record validation inside that transaction before modifying a prior snapshot and before returning the replacement, so decode failures still roll back the whole operation.
 - Preserve `tick_tack_toe.sqlite`, schema version 1, the one-active-session index, snapshot encodings and history ordering. To select another backend, implement the service contract in `core/database/impl/` and change the composition root. Feature code and the existing backend require no changes.
@@ -82,7 +81,7 @@ The Waggy reference informs the feature layout, dependency direction, constructo
 - `GameBloc` uses one `on<GameEvent>` bucket with `droppable()` for initialization, start, restart, moves and retry. Await the full operation, including the NPC response and writes. Emit each move as committed after its save succeeds, retain the last committed state on failures and follow SPEC recovery before accepting further writes.
 - Use a single immutable `GameState` to retain the committed session during loading, busy and failure states. Keep event and state files as Dart `part`s of their controllers. `HistoryCubit` owns one repository subscription per History route, closes it on disposal and preserves the last list on an error.
 - Keep route names and paths in `core/routes/`. Create and initialize one `GameBloc` above the router so it survives Home, Game and History navigation. Create `HistoryCubit` in the History route provider. Providers own controller disposal.
-- Keep all `get_it` registrations in `core/di/service_locator.dart`. `main` awaits setup. Register the core service by its interface first, then the repository by its interface, then the engine and opponent factory, and finally controller factories. Use an app-scoped lazy singleton for the persistence service and repository. Close the database during locator teardown after controllers finish using it. Resolve dependencies in composition and provider wiring. Use named constructor arguments and private dependency fields in consumers.
+- Keep all `get_it` registrations in `core/di/service_locator.dart`. `main` awaits setup. Register the core service, engine and opponent factory, then the repository by its interface, and finally the controller factories. Use an app-scoped lazy singleton for the persistence service and repository. Close the database during locator teardown after controllers finish using it. Resolve dependencies in composition and provider wiring. Use named constructor arguments and private dependency fields in consumers.
 
 ## Verification
 

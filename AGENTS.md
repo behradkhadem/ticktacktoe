@@ -45,15 +45,14 @@ Home, Game and History share one feature under `lib/features/tic_tac_toe/`. Its 
 
 ```text
 View -> GameBloc / HistoryCubit -> GameRepository (feature contract)
-                       |
-                       +-> GameEngine / OpponentStrategy (pure Dart)
-GameRepositoryImpl implements GameRepository and depends on PersistanceService
+GameRepositoryImpl implements GameRepository
+GameRepositoryImpl -> PersistanceService / GameEngine / OpponentFactory / clock
 DriftPersistanceService implements PersistanceService
 ```
 
 - Game values, engine and strategies are pure Dart. Keep Flutter, Bloc, Drift, get_it, navigation and platform APIs outside them. Use the concrete `GameEngine`.
 - Views render state and dispatch intents. Never calculate outcomes, perform SQL, select NPC moves or reach into repositories in widgets. Use `BlocBuilder`/`BlocListener` for rendering and side effects; keep navigation in the view/router.
-- ViewModels coordinate engine, strategy selection and feature repository calls. `GameRepositoryImpl` depends on the abstract core service and maps backend-independent records to immutable game values. The database implementation owns queries, schema and transactions. Keep generated rows inside the backend.
+- ViewModels depend on the feature repository, manage UI state, and coordinate user intents and recovery. `GameRepositoryImpl` uses the engine, opponent factory and clock to play moves, then saves them through the abstract core service. It maps backend-independent records to immutable game values. The database implementation owns queries, schema and transactions. Keep generated rows inside the backend.
 - Define the abstract `PersistanceService` in `lib/core/database/`. Put `DriftPersistanceService` and its schema under `lib/core/database/impl/`. Core service contracts and implementations have no feature imports. For another backend, implement the service contract and select it in the composition root.
 - Use named required constructor parameters and private dependency fields. Keep fields immutable, protect lists from mutation, use value equality, and make nullable `copyWith` fields clearable if needed. No mandatory JSON methods for pure domain models. Use `part`/`part of` for Bloc/Cubit event and state files, matching the original guide.
 - Keep feature-specific components inside the feature. Extract into `core` only if genuinely shared across features or app-level infrastructure. No empty placeholder directories, barrel exports everywhere, or speculative helpers.
@@ -65,7 +64,7 @@ All registration lives in `lib/core/di/service_locator.dart`. `main` calls and a
 | Dependency | Lifetime |
 |---|---|
 | `PersistanceService` -> `DriftPersistanceService` | App-scoped lazy singleton; close on locator teardown |
-| `GameRepository` -> `GameRepositoryImpl` | App-scoped lazy singleton that receives `PersistanceService` |
+| `GameRepository` -> `GameRepositoryImpl` | App-scoped lazy singleton that receives `PersistanceService`, `GameEngine`, `OpponentFactory` and a clock |
 | `GameEngine`, `OpponentFactory` | Singleton/lazy singleton (stateless or holding injected strategy dependencies) |
 | `GameBloc`, `HistoryCubit` | Factory; provider owns disposal |
 
@@ -85,7 +84,7 @@ Persist before exposing a move as committed. Keep the most recent committed sess
 
 Follow the schema, invariant and save/recovery contracts in SPEC. One database, one sessions table, one active session maximum, atomic archive-and-replace and completion updates. Confirmed Restart or New game archives the previous unfinished row as `abandoned`, retaining its identity and board; use a single transaction to create the new active session. History includes ended sessions (wins/losses/draws/abandoned), never the active row. Never delete an unfinished game or treat abandonment as a loss. Use `endedAt`/`ended_at` and `watchHistory()` as specified. Back, app close and restoration do not abandon sessions. Save after each accepted move, including NPC moves. Do not rely on lifecycle callbacks to save. Treat generated files as generated; commit the Drift generated Dart source for reproducibility and regenerate after schema edits.
 
-Use the Strategy pattern for Easy (random legal), Medium (tactical), Hard (full Minimax). Strategy proposes a cell; engine validates/applies it. The factory selects by persisted difficulty. Await the configured delay in GameBloc before calculating each NPC move. No ML, isolates, alpha-beta pruning or caching unless a measured need is approved. Inject randomness for tests. Keep algorithms easy to explain.
+Use the Strategy pattern for Easy (random legal), Medium (tactical), Hard (full Minimax). A strategy proposes a cell and the engine validates and applies it. The factory selects by persisted difficulty. The repository awaits the configured delay before calculating each NPC move. No ML, isolates, alpha-beta pruning or caching unless a measured need is approved. Inject randomness for tests. Keep algorithms easy to explain.
 
 ## UI conventions
 

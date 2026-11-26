@@ -21,10 +21,6 @@ abstract final class ServiceLocator {
       () => DriftPersistanceService.local(now: DateTime.now),
       dispose: (service) => service.close(),
     );
-    locator.registerLazySingleton<GameRepository>(
-      () =>
-          GameRepositoryImpl(persistanceService: locator<PersistanceService>()),
-    );
     locator.registerSingleton(const GameEngine());
     locator.registerLazySingleton(
       () => OpponentFactory(
@@ -33,13 +29,16 @@ abstract final class ServiceLocator {
         hard: const MinimaxStrategy(),
       ),
     );
-    locator.registerFactory(
-      () => GameBloc(
-        repository: locator<GameRepository>(),
+    locator.registerLazySingleton<GameRepository>(
+      () => GameRepositoryImpl(
+        persistanceService: locator<PersistanceService>(),
         engine: locator<GameEngine>(),
         opponents: locator<OpponentFactory>(),
         now: DateTime.now,
       ),
+    );
+    locator.registerFactory(
+      () => GameBloc(repository: locator<GameRepository>()),
     );
     locator.registerFactory(
       () => HistoryCubit(repository: locator<GameRepository>()),

@@ -4,25 +4,17 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/constants/game_settings.dart';
 import '../model/data/difficulty.dart';
 import '../model/data/game_session.dart';
 import '../model/data/game_status.dart';
 import '../model/data/player.dart';
-import '../model/game_engine.dart';
-import '../model/opponent/opponent_factory.dart';
 import '../model/repository/game_repository.dart';
 
 part 'game_event.dart';
 part 'game_state.dart';
 
 final class GameBloc extends Bloc<GameEvent, GameState> {
-  GameBloc({
-    required this._repository,
-    required this._engine,
-    required this._opponents,
-    required this._now,
-  }) : super(const GameState()) {
+  GameBloc({required this._repository}) : super(const GameState()) {
     on<GameEvent>((event, emit) async {
       if (_closing != null) return;
       await (_inFlight = _handle(event, emit));
@@ -30,9 +22,6 @@ final class GameBloc extends Bloc<GameEvent, GameState> {
   }
 
   final GameRepository _repository;
-  final GameEngine _engine;
-  final OpponentFactory _opponents;
-  final DateTime Function() _now;
   Future<void>? _inFlight;
   Future<void>? _closing;
 
@@ -100,8 +89,7 @@ final class GameBloc extends Bloc<GameEvent, GameState> {
     emit(GameState(operation: GameOperation.busy, session: session));
     final GameSession next;
     try {
-      next = _engine.applyMove(session, index, Player.human, now: _now());
-      await _repository.saveSession(next);
+      next = await _repository.playHumanMove(session, index);
     } catch (error, stackTrace) {
       _fail(emit, GameFailure.move, error, stackTrace);
       return;
@@ -119,16 +107,7 @@ final class GameBloc extends Bloc<GameEvent, GameState> {
   ) async {
     emit(GameState(operation: GameOperation.busy, session: session));
     try {
-      await Future<void>.delayed(computerMoveDelay);
-      final strategy = _opponents.forDifficulty(session.difficulty);
-      final index = strategy.selectMove(session);
-      final next = _engine.applyMove(
-        session,
-        index,
-        Player.computer,
-        now: _now(),
-      );
-      await _repository.saveSession(next);
+      final next = await _repository.playOpponentMove(session);
       emit(GameState(operation: GameOperation.ready, session: next));
     } catch (error, stackTrace) {
       _fail(emit, GameFailure.opponent, error, stackTrace);

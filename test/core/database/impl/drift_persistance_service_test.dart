@@ -10,6 +10,8 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/data/difficulty.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_session.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_strategy.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/repository/game_repository.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/repository/impl/game_repository_impl.dart';
 
@@ -18,6 +20,20 @@ void main() {
   late DateTime now;
   late DriftPersistanceService database;
   late GameRepository repository;
+
+  GameRepository buildRepository(
+    DriftPersistanceService service, {
+    int hardMove = 0,
+  }) => GameRepositoryImpl(
+    persistanceService: service,
+    engine: const GameEngine(),
+    opponents: OpponentFactory(
+      easy: const _FixedOpponent(3),
+      medium: const _FixedOpponent(4),
+      hard: _FixedOpponent(hardMove),
+    ),
+    now: () => now,
+  );
 
   Future<GameSession> play(GameSession session, List<int> moves) async {
     for (final index in moves) {
@@ -44,8 +60,52 @@ void main() {
         executor: NativeDatabase.memory(),
         now: () => now,
       );
-      repository = GameRepositoryImpl(persistanceService: database);
+      repository = buildRepository(database);
       addTearDown(database.close);
+    });
+
+    test('commits each move using the clock and stored difficulty', () async {
+      final initial = await repository.createOrReplaceActive(Difficulty.hard);
+      now = start.add(const Duration(seconds: 1));
+      final human = await repository.playHumanMove(initial, 8);
+      expect(human.board.cells[8], Player.human);
+      expect(human.currentTurn, Player.computer);
+      expect(human.updatedAt, now);
+      final restored = await repository.getActiveSession();
+      expect(restored, human);
+
+      now = start.add(const Duration(seconds: 2));
+      final computer = await repository.playOpponentMove(restored!);
+      expect(computer.board.cells[0], Player.computer);
+      expect(computer.currentTurn, Player.human);
+      expect(computer.updatedAt, now);
+      expect(await repository.getActiveSession(), computer);
+    });
+
+    testWidgets('waits 500 ms and rejects an illegal opponent proposal', (
+      tester,
+    ) async {
+      final human = (await tester.runAsync(() async {
+        final initial = await repository.createOrReplaceActive(Difficulty.hard);
+        return repository.playHumanMove(initial, 8);
+      }))!;
+      final invalidOpponentRepository = buildRepository(database, hardMove: 8);
+      Object? failure;
+      final pending = invalidOpponentRepository
+          .playOpponentMove(human)
+          .then<void>(
+            (_) => fail('An occupied cell should be rejected'),
+            onError: (Object error) {
+              failure = error;
+            },
+          );
+
+      await tester.pump(const Duration(milliseconds: 499));
+      expect(failure, isNull);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(failure, isA<StateError>());
+      await pending;
+      expect(await tester.runAsync(repository.getActiveSession), human);
     });
 
     for (final difficulty in Difficulty.values) {
@@ -303,7 +363,7 @@ void main() {
       now: () => start,
     );
     addTearDown(database.close);
-    final repository = GameRepositoryImpl(persistanceService: database);
+    final repository = buildRepository(database);
     expect(
       await repository.getActiveSession(),
       GameSession(
@@ -334,7 +394,7 @@ void main() {
       );
       GameSession expected;
       try {
-        repository = GameRepositoryImpl(persistanceService: original);
+        repository = buildRepository(original);
         expected = await play(
           await repository.createOrReplaceActive(Difficulty.hard),
           moves,
@@ -348,7 +408,7 @@ void main() {
         now: () => now,
       );
       addTearDown(reopened.close);
-      repository = GameRepositoryImpl(persistanceService: reopened);
+      repository = buildRepository(reopened);
       expect(await repository.getActiveSession(), expected);
       expect(
         expected.currentTurn,
@@ -357,6 +417,15 @@ void main() {
       expect(await repository.watchHistory().first, isEmpty);
     });
   }
+}
+
+final class _FixedOpponent implements OpponentStrategy {
+  const _FixedOpponent(this.index);
+
+  final int index;
+
+  @override
+  int selectMove(GameSession session) => index;
 }
 
 GameSession _abandoned(GameSession session, DateTime endedAt) => GameSession(

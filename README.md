@@ -76,7 +76,7 @@ To check recovery between the two saves, launch a debug build and set a Dart bre
 ## Architecture
 
 - Views render immutable state and forward intents to `GameBloc` or `HistoryCubit`. `get_it` wires the dependencies in one place. One `GameBloc` lives above the router, and each History route owns its subscription.
-- The pure Dart `GameEngine` validates moves and calculates outcomes. `OpponentFactory` selects the strategy by the session’s persisted difficulty. The strategy proposes a cell and the engine applies it.
+- `GameBloc` depends on `GameRepository`. The repository applies and saves each move through the pure Dart `GameEngine` and the storage service. For computer turns it waits 500 ms, then uses `OpponentFactory` to select the strategy by persisted difficulty.
 - `GameBloc` handles all gameplay events in one `droppable()` bucket, so rapid taps and overlapping replacements cannot queue stale mutations. Each move is saved before the Bloc exposes it as committed. After an interruption, a saved pending O turn can be resumed from SQLite.
 - `GameRepositoryImpl` maps between feature values and records from the core `PersistanceService` contract. Drift owns the schema and queries. A partial unique index limits the database to one active session, and one transaction archives the old session and inserts its replacement.
 
@@ -84,8 +84,8 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 
 ## Submission status
 
-- At `6733432`, formatting, analysis, all 82 local tests, and both integration scenarios on the Pixel 8 API 34 emulator passed. The integration scenarios also previously passed on a Samsung SM S721B running Android 17.
-- The standard Android script hit a SQLite download timeout and then HTTP 403 for AndroidX Test metadata on retry. A temporary Gradle init script using cached dependencies let the release build and emulator integration tests complete. A standard Android build still needs verification. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
+- Formatting, analysis, all 88 local tests, and both integration scenarios on the Pixel 8 API 34 emulator passed after the repository refactor. The integration scenarios also previously passed on a Samsung SM S721B running Android 17.
+- The standard Android script produced the release APK after the repository refactor. APK inspection confirmed the Tick Tack Toe label and SQLite libraries for all three Android ABIs. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
 - The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry on the Pixel 8 emulator and previously on the Samsung phone. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
 - The iOS Runner configuration and pinned SQLite binaries passed static review on Windows. Xcode builds, installation, offline play, and process restoration remain open and require macOS and an iOS test target.
 - GitHub submission is pending. The local checkout has no configured remote.

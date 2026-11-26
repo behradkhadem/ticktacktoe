@@ -1,3 +1,4 @@
+import '../../../../../core/constants/game_settings.dart';
 import '../../../../../core/database/game_session_record.dart';
 import '../../../../../core/database/persistance_service.dart';
 import '../../data/board.dart';
@@ -5,12 +6,22 @@ import '../../data/difficulty.dart';
 import '../../data/game_session.dart';
 import '../../data/game_status.dart';
 import '../../data/player.dart';
+import '../../game_engine.dart';
+import '../../opponent/opponent_factory.dart';
 import '../game_repository.dart';
 
 final class GameRepositoryImpl implements GameRepository {
-  GameRepositoryImpl({required this._persistanceService});
+  GameRepositoryImpl({
+    required this._persistanceService,
+    required this._engine,
+    required this._opponents,
+    required this._now,
+  });
 
   final PersistanceService _persistanceService;
+  final GameEngine _engine;
+  final OpponentFactory _opponents;
+  final DateTime Function() _now;
 
   @override
   Future<GameSession?> getActiveSession() async {
@@ -27,6 +38,28 @@ final class GameRepositoryImpl implements GameRepository {
       validate: _decode,
     );
     return _decode(record);
+  }
+
+  @override
+  Future<GameSession> playHumanMove(GameSession session, int index) =>
+      _playMove(session, index, Player.human);
+
+  @override
+  Future<GameSession> playOpponentMove(GameSession session) async {
+    await Future<void>.delayed(computerMoveDelay);
+    final strategy = _opponents.forDifficulty(session.difficulty);
+    final index = strategy.selectMove(session);
+    return _playMove(session, index, Player.computer);
+  }
+
+  Future<GameSession> _playMove(
+    GameSession session,
+    int index,
+    Player player,
+  ) async {
+    final next = _engine.applyMove(session, index, player, now: _now());
+    await saveSession(next);
+    return next;
   }
 
   @override
