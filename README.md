@@ -73,7 +73,8 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 
 ## Submission status
 
-- Formatting and analysis passed, as did all 82 local tests. Both integration scenarios previously passed on a Samsung SM S721B running Android 17. On the latest Android rebuild, the standard script hit HTTP 403 for AndroidX Test metadata. A retry with cached dependencies produced and verified the release APK. See [the verification ledger](docs/PROGRESS.md#5-verification-ledger) for the build conditions.
-- The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
+- At `6733432`, formatting, analysis, all 82 local tests, and both integration scenarios on the Pixel 8 API 34 emulator passed. The integration scenarios also previously passed on a Samsung SM S721B running Android 17.
+- The standard Android script hit a SQLite download timeout and then HTTP 403 for AndroidX Test metadata on retry. A temporary Gradle init script using cached dependencies let the release build and emulator integration tests complete. A standard Android build still needs verification. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
+- The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry on the Pixel 8 emulator and previously on the Samsung phone. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
 - iOS build, installation, offline play, and process-restoration checks require macOS with Xcode and an iOS test target. They remain open on the Windows host.
 - GitHub submission is pending. The local checkout has no configured remote.
