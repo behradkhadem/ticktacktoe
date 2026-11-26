@@ -8,13 +8,13 @@ This file records **what has actually been done, what has been verified, and wha
 
 | Field | Value |
 |---|---|
-| Project phase | Awaiting initial repository inspection |
-| Active milestone | S0 — Project inspection and foundation (next; not started) |
-| Last updated | Not yet updated by an implementation agent |
-| Last agent | — |
-| Branch / last verified commit | Not inspected |
-| Next action | Read the project docs, inspect the existing Flutter project and Git status, and propose the S0 plan before editing |
-| Known blockers | None confirmed; SDK, dependencies and platform toolchains not inspected |
+| Project phase | App foundation implemented |
+| Active milestone | S0 — Partial; iOS baseline build pending |
+| Last updated | 2026-11-26 |
+| Last agent | Codex |
+| Branch / S0 base commit | `main` / `7554eee` |
+| Next action | Start S1 with board and engine tests. Run the iOS baseline build when macOS and Xcode are available. |
+| Known blockers | iOS build requires macOS and Xcode (B01). Android SDK licenses warning did not block the APK build. |
 | Submission readiness | Not ready — implementation and verification pending |
 
 The owner has confirmed v1.1 product decisions. No implementation progress or successful checks are assumed by this initial document. Reconcile the tracker with the actual repository at the first session.
@@ -51,7 +51,7 @@ The exit criteria below are a short index to SPEC §9, not substitutes for its f
 
 | Slice | Scope | Linked ACs / exit criteria | Target | Status | Evidence / remaining work |
 |---|---|---|---|---|---|
-| S0 | Inspect project; SDK/native toolchains, docs, minimal dependencies and early baseline builds | Baseline analyze/build results recorded; existing project preserved | Day 1 | Pending | Repository not inspected |
+| S0 | Inspect project; SDK/native toolchains, docs, minimal dependencies and early baseline builds | Baseline analyze/build results recorded; existing project preserved | Day 1 | Partial | Branded app shell, clean analysis, widget smoke test and release APK verified. iOS baseline build pending (B01). |
 | S1 | Immutable domain, engine, Easy/Medium/Hard strategies and factory; unit tests | AC06, AC07 domain, AC20 domain | Day 1 | Pending | — |
 | S2 | Drift schema, repository, transactional abandonment, restoration, history and get_it | AC08, AC09 DB, AC10 DB, AC14 DB, AC22 DB | Day 2 | Pending | — |
 | S3 | GameBloc, HistoryCubit, recovery/concurrency, basic navigation | AC02–AC07 controller, AC09, AC11, AC13–AC14, AC20, AC22 controller | Day 2–3 | Pending | — |
@@ -91,20 +91,20 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC20 | R16, R17 | Legal Easy, tactical Medium, exhaustive Hard, factory/restore | Not run | — |
 | AC21 | R19 | Optional 2–3 minute demo | Not run | Optional |
 | AC22 | R20 | Atomic abandonment with original data preserved, one new active | Not run | — |
-| AC23 | R21 | Name, English LTR/dates, dark theme, Home launch and X first | Not run | — |
+| AC23 | R21 | Name, English LTR/dates, dark theme, Home launch and X first | Partial | `test/widget_test.dart` verifies the Home title, English LTR and dark Material 3 with a light device and Arabic locale. Android APK label and iOS plist name checked. Dates, first turn and device checks remain. |
 
 ## 5. Verification ledger
 
-Initial state: all checks unexecuted. Update the latest result per check; add a row only when a distinct check is needed. Keep output excerpts short and point to reproducible commands or existing artifacts. A previous pass is not proof of a later revision. `Not run` and `Blocked` are not passes.
+Update the latest result per check; add a row only when a distinct check is needed. Keep output excerpts short and point to reproducible commands or existing artifacts. A previous pass is not proof of a later revision. `Not run` and `Blocked` are not passes.
 
 | Check | Command / verification | Latest result | Revision, environment and evidence |
 |---|---|---|---|
-| V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Not run | — |
-| V02 | `flutter pub get` | Not run | — |
+| V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK and build-tools 36.0.0, and Android Studio JDK 21. Android license warning. `flutter emulators` lists `Pixel_8_API_34`. iOS tooling unavailable on this host. |
+| V02 | `flutter pub get` | Pass | Resolved existing dependencies. Lockfile unchanged. |
 | V03 | `dart run build_runner build --delete-conflicting-outputs` | Not run | — |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Not run | — |
-| V05 | `flutter analyze` | Not run | — |
-| V06 | `flutter test` (domain, Bloc/Cubit, DB, widget suite) | Not run | — |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Partial | `dart format --output=none --set-exit-if-changed lib test` passed with 3 files checked. `integration_test` is scheduled for S5. |
+| V05 | `flutter analyze` | Pass | S0 working tree. No issues. |
+| V06 | `flutter test` (domain, Bloc/Cubit, DB, widget suite) | Pass | Full suite at S0: one app shell widget test passed. Domain, controller and database suites are scheduled for later milestones. |
 | V07 | `flutter test integration_test/game_flow_test.dart -d <device-id>` | Not run | — |
 | V08 | `bash scripts/build_android.sh` (verify build type/output) | Not run | — |
 | V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Not run | — |
@@ -112,6 +112,7 @@ Initial state: all checks unexecuted. Update the latest result per check; add a 
 | V11 | iOS: installed app, offline, terminate/reopen, history and restart | Not run | — |
 | V12 | UI manual review: small/normal/large layout, text scale, accessibility, dark/English | Not run | — |
 | V13 | Final source/README/GitHub review against SPEC §10 | Not run | — |
+| V14 | S0 Android baseline: `flutter build apk --release` | Pass | `build/app/outputs/flutter-apk/app-release.apk` (40.6 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24, and target API 36. `apksigner verify --print-certs` confirmed Android Debug signing. |
 
 For E2E, note each actual platform/device tested (at least one executed core E2E is mandatory; do not imply both ran if only one did). For restoration, distinguish reinitializing the app/database in a test from actual OS-level termination. For builds, note the command exit result and verified artifact path; iOS simulator output is acceptable. If a required toolchain is unavailable, record why and leave the applicable AC incomplete. Never fabricate console output or mark a build verified from reading a script.
 
@@ -121,13 +122,21 @@ Only unresolved items belong here. Confirmed product choices are already in PRD/
 
 | ID | Issue / question | Impact (slice / AC) | Next action / owner | Status |
 |---|---|---|---|---|
-| — | No confirmed blockers or open decisions yet | — | Inspect project in S0 | — |
+| B01 | Windows host lacks macOS and Xcode for iOS builds and simulator checks | S0, S5 / AC01, AC09, AC16, AC23 | Run `flutter build ios --simulator --debug` on macOS for S0, then verify the iOS build script and device flows in S5. | Open |
 
 Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference if the owner changes a requirement. A missing macOS toolchain, failed test or unverified platform is a real gap, not a reason to silently relax the spec.
 
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-26 — Codex / S0
+
+- Goal and ACs: Establish the Flutter baseline and verify the app shell portion of AC23.
+- Changes: Replaced the counter with a dark, English LTR Home shell, set both native display names, and replaced the template test. Removed template comments from `pubspec.yaml` and kept its values.
+- Verification: V02, V05, V06 and V14 passed. S0 Dart files passed formatting with the V04 command scoped to `lib test`. The new test initially failed before the app shell existed and passed after implementation. iOS build remains pending (B01).
+- Git: S0 was prepared on `main` from `7554eee`.
+- Next: Begin S1 with focused tests for board immutability and move validation.
 
 ### Initial checkpoint — documentation baseline
 
