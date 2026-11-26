@@ -4,7 +4,7 @@
 
 An existing Flutter project for the Fitlisten mobile developer technical assignment: Tick Tack Toe, an offline Tic-Tac-Toe game against an NPC on Android and iOS. The submission deadline is five calendar days. The owner must be able to explain and modify all code in a follow-up technical review.
 
-- Read `docs/PRD.md` for product scope and requirements, then `docs/SPEC.md` for behavior, acceptance criteria, architecture decisions and the implementation sequence. Paths in these documents are relative to the repository root.
+- Read `docs/PRD.md` for product requirements, `docs/SPEC.md` for behavior, acceptance criteria and the implementation sequence, and `docs/architecture.md` for the approved MVVM layout and dependency rules.
 - The assignment and explicit owner decisions define scope. The PRD defines what to build; the SPEC defines how and how to verify it; this file defines engineering conventions. Resolve conflicts with the owner before changing behavior; never silently relax acceptance criteria.
 - **Simplicity is the highest engineering priority.** Prefer readable, direct code over speculative extensibility. Do not add layers, dependencies, design patterns, configuration or features without a concrete current requirement.
 - Inspect the existing project (`pubspec.yaml`, SDK constraints, platform files, Git status) before editing. Set the user-facing display name to Tick Tack Toe on Android/iOS and in the app; preserve the existing Dart package name, package IDs and other platform configuration unless explicitly approved. Do not recreate the Flutter project.
@@ -26,7 +26,7 @@ From repository root (after the relevant dependencies/files exist):
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 dart format lib test integration_test
 flutter analyze
 flutter test
@@ -39,60 +39,22 @@ The integration test needs an Android/iOS device or simulator. iOS building need
 
 ## Project layout
 
-Create directories only when their first real file is needed. The three screens are one cohesive feature, not three independent features.
-
-```text
-lib/
-  main.dart
-  app.dart
-  core/
-    database/app_database.dart       # Drift database, schema, migrations
-    di/service_locator.dart          # composition root
-    routes/routes.dart
-    routes/router.dart
-    theme/app_theme.dart
-    theme/app_spacing.dart
-    widgets/                         # genuinely app-wide UI, if needed
-  features/tic_tac_toe/
-    domain/
-      models/                        # board, player, difficulty, game session/status
-      game_engine.dart
-      opponent/                      # strategy contract, implementations, factory
-      repositories/game_repository.dart
-    data/
-      tables/game_sessions.dart
-      game_repository_impl.dart      # includes simple row/domain mapping
-    presentation/
-      bloc/game_bloc.dart
-      bloc/game_event.dart
-      bloc/game_state.dart
-      cubit/history_cubit.dart
-      cubit/history_state.dart
-      view/home_page.dart
-      view/game_page.dart
-      view/history_page.dart
-      view/widgets/                  # board, cell, selector, player indicator, etc.
-test/                                # mirror relevant lib structure
-integration_test/game_flow_test.dart
-scripts/build_android.sh
-scripts/build_ios.sh
-docs/                                # PRD, SPEC and agent instructions
-README.md
-```
+Home, Game and History share one feature under `lib/features/tic_tac_toe/`. Its MVVM directories are `bloc/` for GameBloc and HistoryCubit, `model/` with `data/` and `repository/`, and `view/` for pages and widgets. A Cubit-only feature uses `cubit/` instead of `bloc/`. Mirror the relevant layout under `test/` and create directories when their first file is needed. See [the architecture guide](docs/architecture.md) for the complete tree.
 
 ## Architecture
 
 ```text
-View -> GameBloc / HistoryCubit -> GameRepository (domain contract)
+View -> GameBloc / HistoryCubit -> GameRepository (feature contract)
                        |
                        +-> GameEngine / OpponentStrategy (pure Dart)
-GameRepositoryImpl -> AppDatabase (Drift / SQLite)
-GameRepositoryImpl implements GameRepository
+GameRepositoryImpl implements GameRepository and depends on PersistanceService
+DriftPersistanceService implements PersistanceService
 ```
 
-- Domain models, game engine, strategy contract and implementations are pure Dart; no Flutter, Bloc, Drift, get_it, navigation or platform APIs. A small concrete `GameEngine` is sufficient; no engine interface just for symmetry.
+- Game values, engine and strategies are pure Dart. Keep Flutter, Bloc, Drift, get_it, navigation and platform APIs outside them. Use the concrete `GameEngine`.
 - Views render state and dispatch intents. Never calculate outcomes, perform SQL, select NPC moves or reach into repositories in widgets. Use `BlocBuilder`/`BlocListener` for rendering and side effects; keep navigation in the view/router.
-- State management orchestrates engine, strategy selection and repository calls. The repository owns database access and maps Drift rows to immutable domain models. Do not expose generated Drift rows or raw maps to the UI. No extra DAO, generic base repository, storage interface, use-case layer or DTO mapper class unless a real need emerges.
+- ViewModels coordinate engine, strategy selection and feature repository calls. `GameRepositoryImpl` depends on the abstract core service and maps backend-independent records to immutable game values. The database implementation owns queries, schema and transactions. Keep generated rows inside the backend.
+- Define the abstract `PersistanceService` in `lib/core/database/`. Put `DriftPersistanceService` and its schema under `lib/core/database/impl/`. Core service contracts and implementations have no feature imports. For another backend, implement the service contract and select it in the composition root.
 - Use named required constructor parameters and private dependency fields. Keep fields immutable, protect lists from mutation, use value equality, and make nullable `copyWith` fields clearable if needed. No mandatory JSON methods for pure domain models. Use `part`/`part of` for Bloc/Cubit event and state files, matching the original guide.
 - Keep feature-specific components inside the feature. Extract into `core` only if genuinely shared across features or app-level infrastructure. No empty placeholder directories, barrel exports everywhere, or speculative helpers.
 
@@ -102,12 +64,12 @@ All registration lives in `lib/core/di/service_locator.dart`. `main` calls and a
 
 | Dependency | Lifetime |
 |---|---|
-| `AppDatabase` | One app-scoped singleton/lazy singleton; close on locator teardown |
-| `GameRepository` -> `GameRepositoryImpl` | Singleton/lazy singleton |
+| `PersistanceService` -> `DriftPersistanceService` | App-scoped lazy singleton; close on locator teardown |
+| `GameRepository` -> `GameRepositoryImpl` | App-scoped lazy singleton that receives `PersistanceService` |
 | `GameEngine`, `OpponentFactory` | Singleton/lazy singleton (stateless or holding injected strategy dependencies) |
 | `GameBloc`, `HistoryCubit` | Factory; provider owns disposal |
 
-Register repositories by abstract type. Register the actual Drift database as a concrete type; do not invent an abstraction around it. Build strategies in the composition root/factory using the `OpponentStrategy` contract. Resolve locator dependencies only in the composition root and provider creation/app wiring. Never call `locator<T>()` in domain, repository, Bloc/Cubit or widget business logic. Tests construct objects directly with fakes or an in-memory database; reset locator if used.
+Register the repository and database service by abstract type. Build strategies in the composition root/factory using the `OpponentStrategy` contract. Resolve locator dependencies only in the composition root and provider creation/app wiring. Never call `locator<T>()` in domain, repository, Bloc/Cubit or widget business logic. Tests construct objects directly with fakes or an in-memory database; reset locator if used.
 
 Provide one `GameBloc` above the router, initialized once and surviving navigation among home, game and history. `HistoryCubit` is route-scoped, subscribes to repository history, and cancels on close. Do not register Bloc/Cubit singletons; provider scope provides the desired lifetime.
 

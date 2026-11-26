@@ -2,14 +2,15 @@
 
 **Status:** Owner-confirmed baseline / v1.1 — implementation and verification pending  
 **Product requirements:** [PRD.md](PRD.md)  
-**Engineering conventions:** [AGENTS.md](AGENTS.md)  
+**Engineering conventions:** [AGENTS.md](../AGENTS.md)
+
 **Source:** Fitlisten technical assignment, sections 1–6; owner decisions in PRD
 
 This is a living specification, not proof of completed work. Implement in small slices and keep tests linked to acceptance criteria. Do not add code merely to match an example name; preserve the behavior and boundaries, and record any approved deviation. All paths refer to the existing Flutter repository root.
 
 ## 1. Architecture and dependencies
 
-Use one `tic_tac_toe` feature with domain, data and presentation directories and a small `core` for app infrastructure. Domain remains pure Dart. UI depends on controllers; controllers depend on `GameEngine`, `OpponentFactory` and `GameRepository` as appropriate. `GameRepositoryImpl` implements the domain contract and uses Drift `AppDatabase` directly. `get_it` is the composition root, not a global dependency access mechanism. See AGENTS.md for the canonical directory tree, conventions and lifetimes.
+Use MVVM for the `tic_tac_toe` feature. `view/` renders state and sends intents to the ViewModels in `bloc/`. `model/` holds immutable game values, pure Dart gameplay logic and the feature repository. `GameRepositoryImpl` depends on `PersistanceService` in `lib/core/database/` and maps typed storage records to game values. `DriftPersistanceService` lives in `lib/core/database/impl/` and owns queries, transactions and mappings from Drift rows to typed records. The get_it composition root registers the repository and service as separate instances under their abstract types. To replace Drift, implement `PersistanceService` and select the new backend in the composition root. See [the architecture guide](architecture.md) for the directory layout, dependency rules and lifetimes.
 
 | Decision | Reason / rejected alternative |
 |---|---|
@@ -118,6 +119,8 @@ The indexed value is identical for all active rows, enforcing at most one. Ensur
 
 ### Repository contract
 
+The feature repository encodes and validates game values. The backend checks the repository's record validator inside the archive-and-replace transaction so a malformed prior or replacement record rolls back the operation.
+
 ```dart
 abstract interface class GameRepository {
   Future<GameSession?> getActiveSession();
@@ -177,7 +180,7 @@ Every R-ID in PRD is traceable below. All checkboxes begin unchecked; check only
 | AC09 | R06,R16,R21 | Close after saved human/NPC turns, reopen -> Home with Continue, same active ID, board, difficulty; pending O turn is resolved once; no spurious extra X or abandoned row | DB, Bloc, device manual termination |
 | AC10 | R07,R20 | Complete win/loss/draw and abandon via Restart or New game -> one history row per ended session, newest end time first, no active row; Abandoned distinct from outcomes | DB, Widget, E2E |
 | AC11 | R08 | Home -> Game/History -> Back; progress unchanged; invalid direct Game route without session -> safe Home | Widget, E2E |
-| AC12 | R09,R17 | Review source -> pure domain, repository boundary, constructor injection/get_it at composition root, reusable UI, correct strategy factory | Code review |
+| AC12 | R09,R17 | Review source for MVVM boundaries, pure game model, feature repository and replaceable core database, constructor injection/get_it at the composition root, reusable UI and correct strategy factory | Code review |
 | AC13 | R10 | Initialization read, human save, NPC save and replacement failures -> actionable error, no false committed move, reconciliation/retry succeeds without losing prior saved state | Bloc, DB, Widget |
 | AC14 | R10,R07 | History empty vs failure are distinct; retry re-subscribes, no leaks on close; invalid stored board reports failure | DB, Cubit, Widget |
 | AC15 | R11 | Real integration_test starts new game, plays deterministic legal NPC responses, reaches result, navigates to history, asserts exactly one matching result | E2E |
@@ -205,12 +208,12 @@ Keep executable shell scripts simple, fail fast (`set -euo pipefail`), change to
 ```bash
 # scripts/build_android.sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter build apk --release
 
 # scripts/build_ios.sh (macOS with Xcode)
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter build ios --simulator --debug
 ```
 
@@ -220,7 +223,7 @@ Quality gate from repo root:
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 dart format --output=none --set-exit-if-changed lib test integration_test
 flutter analyze
 flutter test

@@ -1,6 +1,6 @@
-import '../models/game_session.dart';
-import '../models/game_status.dart';
-import '../models/player.dart';
+import '../data/game_session.dart';
+import '../data/game_status.dart';
+import '../data/player.dart';
 
 abstract interface class OpponentStrategy {
   int selectMove(GameSession session);

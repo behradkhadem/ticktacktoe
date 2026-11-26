@@ -1,4 +1,4 @@
-import '../models/difficulty.dart';
+import '../data/difficulty.dart';
 import 'opponent_strategy.dart';
 
 final class OpponentFactory {

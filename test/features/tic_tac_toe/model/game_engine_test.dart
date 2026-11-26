@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/game_engine.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/board.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/game_status.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/player.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/board.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 
 import 'session_fixture.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import '../models/game_session.dart';
-import '../models/player.dart';
+import '../data/game_session.dart';
+import '../data/player.dart';
 import 'opponent_strategy.dart';
 
 final class TacticalStrategy implements OpponentStrategy {

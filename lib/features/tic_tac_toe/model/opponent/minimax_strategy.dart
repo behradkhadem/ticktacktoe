@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import '../models/board.dart';
-import '../models/game_session.dart';
-import '../models/player.dart';
+import '../data/board.dart';
+import '../data/game_session.dart';
+import '../data/player.dart';
 import 'opponent_strategy.dart';
 
 final class MinimaxStrategy implements OpponentStrategy {

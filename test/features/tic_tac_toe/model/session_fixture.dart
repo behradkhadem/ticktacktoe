@@ -1,8 +1,8 @@
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/board.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/difficulty.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/game_session.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/game_status.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/player.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/board.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/difficulty.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_session.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 
 final createdAt = DateTime.utc(2026, 11, 26);
 final moveTime = createdAt.add(const Duration(seconds: 1));

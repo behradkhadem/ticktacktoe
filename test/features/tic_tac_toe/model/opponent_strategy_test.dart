@@ -1,15 +1,15 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/game_engine.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/difficulty.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/game_session.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/game_status.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/models/player.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/opponent/minimax_strategy.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/opponent/opponent_factory.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/opponent/random_strategy.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/domain/opponent/tactical_strategy.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/difficulty.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_session.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/minimax_strategy.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/random_strategy.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/tactical_strategy.dart';
 
 import 'session_fixture.dart';
 

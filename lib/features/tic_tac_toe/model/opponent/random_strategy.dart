@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../models/game_session.dart';
+import '../data/game_session.dart';
 import 'opponent_strategy.dart';
 
 final class RandomStrategy implements OpponentStrategy {

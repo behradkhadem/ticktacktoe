@@ -34,7 +34,7 @@ Deliver a small, polished, offline mobile game in which a human plays Tic-Tac-To
 | R14 | Clean, intuitive, visually consistent UI | M | §4 |
 | R15 | README: setup, run, scripts, tests, architecture, key decisions; disclose incomplete requirements and reasons | M | §5 |
 | R16 | Easy, Medium and Hard difficulty selector | U | Owner |
-| R17 | NPC Strategy design pattern, get_it DI, Drift persistence; spec-driven development with simplicity first | U | Owner |
+| R17 | NPC Strategy design pattern, get_it DI, Drift persistence behind a replaceable database interface; spec-driven development with simplicity first | U | Owner |
 | R18 | Accessible, responsive, minimal but eye-catching interface | U/D | Owner / proposed |
 | R19 | 2–3 minute demo video | O | §5 |
 | R20 | Preserve unfinished sessions replaced by Restart or New game as Abandoned in history | U | Owner |

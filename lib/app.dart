@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'features/tic_tac_toe/view/home_page.dart';
+
 class TickTackToeApp extends StatelessWidget {
   const TickTackToeApp({super.key});
 
@@ -11,9 +13,7 @@ class TickTackToeApp extends StatelessWidget {
       title: _title,
       locale: const Locale('en'),
       theme: ThemeData.dark(useMaterial3: true),
-      home: const Scaffold(
-        body: SafeArea(child: Center(child: Text(_title))),
-      ),
+      home: const HomePage(title: _title),
     );
   }
 }
