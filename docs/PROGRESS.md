@@ -8,14 +8,14 @@ This file records **what has actually been done, what has been verified, and wha
 
 | Field | Value |
 |---|---|
-| Project phase | Native build and device verification |
-| Active milestone | S5 — Partial |
+| Project phase | Final audit |
+| Active milestone | S5 and S6 — Partial |
 | Last updated | 2026-11-26 |
 | Last agent | Codex |
-| Branch / checkpoint | `develop` / repository-only ViewModel refactor over `e242108` |
-| Next action | Run the Simulator and unsigned iPhone builds on macOS, then follow the README installation and runtime checks. GitHub delivery is deferred. |
-| Known blockers | iOS needs macOS and Xcode (B01). GitHub submission needs a remote (B02). |
-| Submission readiness | The standard Android release build and both emulator integration scenarios passed after the repository refactor. An earlier emulator release passed offline play, force-stop restoration and Restart. iOS verification and GitHub submission remain open. |
+| Branch / checkpoint | `develop` at `8311464` |
+| Next action | Deliver a GitHub branch or revision containing the audited source. Complete the iOS checks on macOS if required before submission. |
+| Known blockers | iOS verification was excluded from the final audit and requires macOS and Xcode (B01). GitHub’s default branch points to the initial Flutter project (B02). |
+| Submission readiness | Android release, both emulator integration scenarios and offline restoration passed at the audit revision. iOS verification and final GitHub delivery remain open. |
 
 The owner has confirmed v1.1 product decisions. The iOS baseline build remains pending.
 
@@ -56,7 +56,7 @@ The exit criteria below are a short index to SPEC §9, not substitutes for its f
 | S2 | Drift schema, feature repository, transactional abandonment, restoration, history and get_it | AC08, AC09 DB, AC10 DB, AC14 DB, AC20 DB, AC22 DB | Day 2 | Verified | 14 SQLite tests passed, including schema-v1 restore and transaction rollback. DI substitution passed. See V03–V06. |
 | S3 | GameBloc, HistoryCubit, recovery/concurrency, basic navigation | AC02–AC07 controller, AC09, AC11, AC13–AC14, AC20, AC22 controller | Day 2–3 | Verified | 15 GameBloc, two HistoryCubit and 12 widget tests passed, including both replacement paths, save-before-display, recovery and navigation. See V04–V06. |
 | S4 | Dark theme, reusable widgets, difficulty selector, responsive/error/empty states | AC02–AC03 UI, AC07 UI, AC10 UI, AC14 UI, AC18, AC22 UI, AC23 | Day 3 | Verified | 17 widget tests and Android visual and accessibility review. See V04–V06, V12 and V17. |
-| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | Android release artifact and both integration scenarios reverified with cached dependencies (V07–V08). Emulator release passed offline and force-stop checks (V19), alongside prior Samsung checks and emulator pending O recovery (V10, V18). The standard Android build and iOS checks remain open. |
+| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | The standard Android script passed from a clean source snapshot (V08). The audited emulator release passed offline and force-stop checks (V19), alongside prior Samsung checks and emulator pending O recovery (V10, V18). iOS checks remain open. |
 | S6 | Final AC review, simplify code, README, GitHub submission, optional demo | AC12, AC17, AC19; disclose remaining gaps | Day 5 | Partial | Local source and README review complete (V13). GitHub submission remains open (B02). Optional demo deferred. |
 
 Target days are a guide from SPEC, not a reason to defer testing or builds. No calendar dates are assumed.
@@ -83,9 +83,9 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC12 | R09, R17 | MVVM boundaries, get_it, reusable UI and Strategy | Pass | The ViewModels receive only `GameRepository`. The repository receives the pure engine and strategy factory, clock and replaceable core service from get_it. Providers still own the controllers. |
 | AC13 | R10 | Read/write/replace failures and safe recovery/retry | Pass | DB rollback and invalid reads, Bloc read/move/NPC/replacement recovery, and widget tests for failed replacement and an ambiguous terminal write pass. |
 | AC14 | R10, R07 | History empty/error/retry, subscription cleanup, invalid board | Pass | DB rejects malformed snapshots, Cubit tests cover retained history and subscription cancellation, and widget tests distinguish an error from an empty list and exercise Retry. |
-| AC15 | R11 | Real E2E gameplay to result/history exactly once | Pass | V07 reaches a deterministic human win, checks the final board, and finds exactly one matching Easy history row on the Pixel 8 emulator and previously on the attached Samsung. |
-| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | The standard Android script produced the release APK from the refactor working tree (V08). The Simulator and iPhone builds require macOS and Xcode (V09, B01). |
-| AC17 | R13 | Complete GitHub source, lockfile, generated files and real commits | Partial | Local review confirmed source, lockfile, generated Drift code and incremental commits. GitHub submission remains open (B02). |
+| AC15 | R11 | Real E2E gameplay to result/history exactly once | Pass | At `8311464`, V07 reached a deterministic human win, checked the final board, and found exactly one matching Easy history row on the Pixel 8 emulator. This also passed previously on the attached Samsung. |
+| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | The standard Android script produced the release APK from a clean archive of `8311464` (V08). The Simulator and iPhone builds require macOS and Xcode (V09, B01). |
+| AC17 | R13 | Complete GitHub source, lockfile, generated files and real commits | Partial | GitHub hosts the implementation and incremental history on `develop`. Its default branch `main` points to the initial project and `8311464` is local (V13, B02). |
 | AC18 | R14, R18, R21 | Responsive UI, text scaling, contrast, semantics | Pass | Widget tests cover 320×568, 390×844 and 800×1024 at 2× text, 48 logical-pixel cell targets, and selection and cell semantics. See Android review in V12. |
 | AC19 | R15 | README instructions, decisions and incomplete requirement disclosure | Pass | README covers toolchains, setup, run/build/test commands, expected artifacts, architecture, decisions and open checks. |
 | AC20 | R16, R17 | Legal Easy, tactical Medium, exhaustive Hard, factory/restore | Pass | Unit tests cover the three policies, factory selection and exhaustive Hard play. A repository test reloads a saved session and verifies the opponent strategy uses its stored difficulty. |
@@ -102,22 +102,22 @@ Update the latest result per check; add a row only when a distinct check is need
 | V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK/build-tools 36.0.0, and JDK 21.0.10. Doctor passed and licenses were accepted. Flutter detected the Samsung SM S721B (Android 17, API 37). iOS tooling is unavailable. |
 | V02 | `flutter pub get` | Pass | Dependency resolution passed from a clean source snapshot of `6733432`. The lockfile had only a line-ending difference. |
 | V03 | `dart run build_runner build` | Pass | From the clean `git archive` of `6733432`, the Android script regenerated Drift source matching the tracked file byte for byte. |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | All 52 files in the repository refactor over `e242108` are formatted. |
-| V05 | `flutter analyze` | Pass | `flutter analyze --no-pub` reported no issues in the repository refactor over `e242108`. |
-| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --no-pub --reporter expanded` passed all 88 tests in the repository refactor over `e242108`. |
-| V07 | `flutter test integration_test/game_flow_test.dart -d emulator-5554 --no-pub --reporter expanded` | Pass | Both scenarios passed on the Pixel 8 API 34 emulator in the repository refactor over `e242108`. Both previously passed on the Samsung SM S721B with temporary Gradle workarounds. |
-| V08 | `bash scripts/build_android.sh` (verify build type/output) | Pass | Git Bash ran the standard script from the refactor working tree over `e242108`. It exited 0 and produced `build/app/outputs/flutter-apk/app-release.apk` (55,644,804 bytes). `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. `tar -tf` confirmed SQLite for arm64-v8a, armeabi-v7a and x86_64. |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | `make check` verified all 52 Dart files at `8311464`. |
+| V05 | `flutter analyze` | Pass | `make check` reported no analysis issues at `8311464`. |
+| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `make check` passed all 88 tests at `8311464`. |
+| V07 | `make integration-test DEVICE=emulator-5554` | Pass | Both scenarios passed at `8311464` on the Pixel 8 API 34 emulator. Both previously passed on the Samsung SM S721B with temporary Gradle workarounds. |
+| V08 | `bash scripts/build_android.sh` (verify build type/output) | Pass | Git Bash ran the standard script via `make build-android` and from a fresh Git archive of `8311464`. Both produced `build/app/outputs/flutter-apk/app-release.apk` (55,760,628 bytes). The fresh run regenerated the tracked Drift source with only line-ending differences and preserved the lockfile. `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24, target API 36 and no Internet permission. `tar -tf` confirmed SQLite for arm64-v8a, armeabi-v7a and x86_64. |
 | V09 | `bash scripts/build_ios.sh` and `bash scripts/build_ios.sh --device` | Blocked | The standard script exited 1 at the macOS/Xcode guard during the repository refactor on Windows. Both invocations previously reached that guard. Shell syntax and stubbed build branches passed during the iOS source audit. Real builds and artifacts require macOS and Xcode (B01). |
 | V10 | Android: installed app, offline, force-stop/reopen, history and restart | Pass | Installed the release APK via `adb -s R5CY529JHQE install -r`. With airplane mode on and Wi-Fi off, verified cold Home, X first, a committed X/O turn, OS `am force-stop` followed by `am start` with a new PID, and Continue restoring the same Hard board. History stayed empty until Restart created one Abandoned entry. Under Android light mode and Arabic app locale the app used a dark background and English labels/dates. Prior phone settings were restored. |
 | V11 | iOS: installed app, offline, terminate/reopen, history and restart | Blocked | Requires an iOS build and test target (B01). |
 | V12 | UI manual review: small/normal/large layout, text scale, accessibility, dark/English | Pass | Pixel_8_API_34, via `adb` screenshots, input and `uiautomator dump`. Reviewed 320, 411 and 800 logical-pixel widths, font scale 2.0 and Arabic app locale with Android in light mode. Confirmed scrolling to Restart, readable dialog and History, dark English UI, selection semantics, actionable empty cells and three labeled winning cells. |
-| V13 | Final source/README/GitHub review against SPEC §10 | Partial | Reviewed feature boundaries, DI, strategy selection, generated source, lockfile, scripts, README and local commit history. Rechecked the tracked source and added device verification commands to the README. `git remote -v` returned no entries. |
+| V13 | Final source/README/GitHub review against SPEC §10 | Partial | Reviewed feature boundaries, DI, strategies, generated source, lockfile, scripts, README and incremental history at `8311464`. `git ls-remote --symref origin HEAD refs/heads/main refs/heads/develop` confirmed remote `develop` at `4d235ff` and default `main` at `4486c51`, the initial project. |
 | V14 | S0 Android baseline: `flutter build apk --release` | Pass | `build/app/outputs/flutter-apk/app-release.apk` (40.6 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24, and target API 36. `apksigner verify --print-certs` confirmed Android Debug signing. |
 | V15 | S2 Android SQLite packaging: `flutter build apk --release` | Pass | MVVM refactor: `build/app/outputs/flutter-apk/app-release.apk` (47.3 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. The APK contains `libsqlite3.so` for arm64-v8a, armeabi-v7a and x86_64. Device database use remains pending. |
 | V16 | S3 Android release: `flutter build apk --no-pub --release` | Pass | Windows build produced `build/app/outputs/flutter-apk/app-release.apk` (53.2 MB). `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. `tar -tf` verified `libsqlite3.so` for all three ABIs. Device gameplay remains pending. |
 | V17 | S4 Android debug: `flutter build apk --debug --no-pub` | Pass | Built `build/app/outputs/flutter-apk/app-debug.apk` on Windows and installed it using `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk` for V12. |
 | V18 | Android: force-stop after X commits and before O saves | Pass | On Pixel_8_API_34, installed the `842caeb` debug APK built with `flutter build apk --debug --no-pub`. A temporary Gradle init script used cached AndroidX versions after a metadata HTTP 403. Launched with Impeller disabled for this emulator session after an emulator launch hung with the default renderer. Paused at a Dart breakpoint after the X save and verified the SQLite row held `X........` with computer turn. Used `adb -s emulator-5554 shell am force-stop com.example.ticktacktoe` and relaunched with `am start`. A new PID showed Home with Continue. SQLite had the same Medium session ID and creation timestamp, board `X...O....`, human turn and identical history. |
-| V19 | Android release on Pixel 8 API 34 | Pass | Installed the V08 APK in an isolated emulator user. With airplane mode on and Wi-Fi off, verified cold Home, Hard selection and X first. Used `adb -s emulator-5554 shell am force-stop --user 10 com.example.ticktacktoe` and relaunched with `am start`. The PID changed from 21609 to 22669. Home offered Continue and restored Hard with board `X...O....`. History was empty before Restart and contained one Hard Abandoned entry afterward. Removed the test user and restored emulator network settings. |
+| V19 | Android release on Pixel 8 API 34 | Pass | Installed the `8311464` release APK in an isolated emulator user. With airplane mode on and Wi-Fi off, verified cold Home, Hard selection and X first. After `adb shell am force-stop --user 10 com.example.ticktacktoe` and `am start`, the PID changed from 5612 to 7946. Continue restored Hard and board `X...O....`. History was empty before Restart. Restart left an empty Hard board with X first and exactly one Hard Abandoned entry. Removed the test user and restored emulator network settings. |
 | V20 | iOS static source and dependency audit on Windows | Pass | Matched Runner sources, Xcode project and scheme to the Flutter 3.44.8 template. Parsed native plists, workspace and storyboard XML, and verified scene references and asset catalog dimensions. Downloaded the SQLite 3.5.2 iPhone and both Simulator dylibs and verified their pinned SHA-256 hashes and Mach-O CPU/platform metadata. The arm64 iPhone binary targets iOS 12.0 and the arm64 Simulator binary targets 14.0. Reviewed SwiftPM registration, the Objective-C build hook and the production application-support database path. |
 
 For E2E, note each actual platform/device tested (at least one executed core E2E is mandatory; do not imply both ran if only one did). For restoration, distinguish reinitializing the app/database in a test from actual OS-level termination. For builds, note the command exit result and verified artifact path; iOS simulator output is acceptable. If a required toolchain is unavailable, record why and leave the applicable AC incomplete. Never fabricate console output or mark a build verified from reading a script.
@@ -129,13 +129,18 @@ Only unresolved items belong here. Confirmed product choices are already in PRD/
 | ID | Issue / question | Impact (slice / AC) | Next action / owner | Status |
 |---|---|---|---|---|
 | B01 | Windows host lacks macOS and Xcode for iOS builds and Simulator checks | S0, S5 / AC01, AC09, AC16, AC23 | Run both iOS script modes on macOS, verify the artifacts, and run Simulator integration and signed iPhone offline/restoration checks. | Open |
-| B02 | No GitHub remote is configured | S6 / AC17 | Submit to the owner’s GitHub repository once the destination and authorization are available. | Open |
+| B02 | GitHub’s default branch is the initial project. Remote `develop` has the implementation and is one commit behind the audited revision. | S6 / AC17 | Deliver and link the final source branch or revision so reviewers reach the completed project. | Open |
 
 Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference if the owner changes a requirement. A missing macOS toolchain, failed test or unverified platform is a real gap, not a reason to silently relax the spec.
 
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-26 — Codex / final audit
+
+- Reviewed the Android implementation and delivery against the PRD and acceptance criteria at `8311464`. Formatting, analysis and all 88 local tests passed. The Android release built from a clean archive. On Pixel 8 API 34, both integration scenarios passed and the release passed offline play, force-stop restoration and Restart.
+- The audit excluded iOS verification. GitHub’s default branch still points to the initial project. The implementation is available on remote `develop` and the Makefile commit remains local.
 
 ### 2026-11-26 — Codex / repository refactor
 
@@ -244,6 +249,6 @@ Check each item only with evidence in the ledgers above; see SPEC §10 for the f
 - [ ] README, source, generated Drift files, lockfile, scripts and GitHub history complete; no secrets or unwanted build artifacts.
 - [ ] Owner can explain game rules, strategies/Minimax, Bloc concurrency, save-before-emit, partial unique index, rollback and test seams in the live review.
 - [x] Optional demo recorded or explicitly skipped.
-- [ ] Final checkpoint and incomplete requirement disclosure updated before submission.
+- [x] Final checkpoint and incomplete requirement disclosure updated before submission.
 
 A checkbox indicating a gap was disclosed does not turn a mandatory failed or blocked AC into a pass. The assignment owner decides whether to submit with remaining gaps.

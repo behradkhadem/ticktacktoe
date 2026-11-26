@@ -108,8 +108,8 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 
 ## Submission status
 
-- Formatting, analysis, all 88 local tests, and both integration scenarios on the Pixel 8 API 34 emulator passed after the repository refactor. The integration scenarios also previously passed on a Samsung SM S721B running Android 17.
-- The standard Android script produced the release APK after the repository refactor. APK inspection confirmed the Tick Tack Toe label and SQLite libraries for all three Android ABIs. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
-- The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry on the Pixel 8 emulator and previously on the Samsung phone. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
+- The final audit at `8311464` passed `make check`, including formatting, static analysis and all 88 local tests. Both integration scenarios passed on the Pixel 8 API 34 emulator.
+- The standard Android script produced the release APK from a clean source snapshot of `8311464`. APK inspection confirmed the Tick Tack Toe label, SQLite libraries for all three Android ABIs, and no Internet permission. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
+- On the Pixel 8 API 34 emulator, the audited release cold-started in airplane mode with Wi-Fi off. After a force-stop, Continue restored the same Hard board. Restart kept the difficulty, reset the board and added one Abandoned entry. Earlier Android checks covered a physical Samsung phone and emulator recovery after termination between the X and O saves.
 - The iOS Runner configuration and pinned SQLite binaries passed static review on Windows. Xcode builds, installation, offline play, and process restoration remain open and require macOS and an iOS test target.
-- GitHub submission is pending. The local checkout has no configured remote.
+- GitHub hosts the implementation on `develop`. At the final audit, GitHub’s default branch `main` still pointed to the initial Flutter project, and the Makefile commit was local. The reviewer needs the submitted branch or revision with the full source.
