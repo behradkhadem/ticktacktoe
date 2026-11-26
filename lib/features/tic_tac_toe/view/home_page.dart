@@ -23,38 +23,65 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   var _difficulty = Difficulty.medium;
-  var _startingGame = false;
+  GameState? _beforeStart;
+  Animation<double>? _gameTransition;
 
   Future<void> _startGame() async {
     final difficulty = _difficulty;
     final confirmed = await confirmReplacement(context, 'New game');
     if (!mounted ||
         !confirmed ||
-        _startingGame ||
+        _beforeStart != null ||
         ModalRoute.isCurrentOf(context) != true) {
       return;
     }
     final bloc = context.read<GameBloc>();
     if (!bloc.state.isReady) return;
-    _startingGame = true;
+    _beforeStart = bloc.state;
     bloc.add(NewGameRequested(difficulty));
+  }
+
+  void _onGameTransition(AnimationStatus status) {
+    if (status.isAnimating) return;
+    _gameTransition?.removeStatusListener(_onGameTransition);
+    setState(() {
+      _gameTransition = null;
+      _beforeStart = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _gameTransition?.removeStatusListener(_onGameTransition);
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<GameBloc, GameState>(
       listener: (context, state) {
-        if (!_startingGame || state.isWorking) return;
-        _startingGame = false;
-        if (state.isReady && ModalRoute.isCurrentOf(context) == true) {
+        if (_beforeStart == null ||
+            _gameTransition != null ||
+            state.isWorking) {
+          return;
+        }
+        final route = ModalRoute.of(context);
+        if (state.isReady && route != null && route.isCurrent) {
+          // Home remains visible underneath Game during the forward animation.
+          final transition = route.secondaryAnimation!;
+          _gameTransition = transition;
+          transition.addStatusListener(_onGameTransition);
           context.goNamed(Routes.game);
+        } else {
+          _beforeStart = null;
         }
       },
       builder: (context, state) {
-        final session = state.session;
+        final session = (_beforeStart ?? state).session;
         final active = session?.status == GameStatus.inProgress;
         const newGame = Text('New game');
-        final newGameAction = state.isReady ? _startGame : null;
+        final canInteract = state.isReady && _beforeStart == null;
+        final newGameAction = canInteract ? _startGame : null;
         return Scaffold(
           body: SafeArea(
             child: Center(
@@ -99,7 +126,7 @@ class _HomePageState extends State<HomePage> {
                                 const SizedBox(height: AppSpacing.small),
                                 FilledButton(
                                   key: const Key('continue_game'),
-                                  onPressed: state.isReady
+                                  onPressed: canInteract
                                       ? () => context.goNamed(Routes.game)
                                       : null,
                                   child: const Text('Continue game'),
@@ -121,7 +148,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       DifficultySelector(
                         selected: _difficulty,
-                        onChanged: state.isReady
+                        onChanged: canInteract
                             ? (difficulty) =>
                                   setState(() => _difficulty = difficulty)
                             : null,

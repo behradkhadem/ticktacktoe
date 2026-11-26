@@ -107,6 +107,27 @@ void main() {
     });
   }
 
+  testWidgets('Saved game first appears on Home after starting and returning', (
+    tester,
+  ) async {
+    await open(tester);
+    final homeRoute = ModalRoute.of(tester.element(control('new_game')))!;
+    final savedGame = find.text('Saved game · Medium', skipOffstage: false);
+
+    await tester.tap(control('new_game'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(homeRoute.secondaryAnimation!.status, AnimationStatus.forward);
+    expect(repository.active, isNotNull);
+    expect(savedGame, findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Your turn · X'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(savedGame, findsOneWidget);
+    expect(control('continue_game'), findsOneWidget);
+  });
+
   testWidgets('restore, Continue, and Back preserve the saved session', (
     tester,
   ) async {
