@@ -29,10 +29,8 @@ class HistoryPage extends StatelessWidget {
                   message: 'Could not load history.',
                   onRetry: context.read<HistoryCubit>().retry,
                 ),
-                HistoryStatus.loaded when state.sessions.isEmpty => const Text(
-                  'No games in history yet.',
-                  textAlign: TextAlign.center,
-                ),
+                HistoryStatus.loaded when state.sessions.isEmpty =>
+                  const _EmptyHistory(),
                 HistoryStatus.loaded => null,
               };
               return ListView.builder(
@@ -59,4 +57,34 @@ class HistoryPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.large),
+        child: Column(
+          children: [
+            Icon(
+              Icons.history_rounded,
+              size: 36,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: AppSpacing.medium),
+            Text(
+              'No games in history yet.',
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

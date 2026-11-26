@@ -146,8 +146,13 @@ Future<void> _startEasy(WidgetTester tester) async {
 
 Finder _control(String key) => find.byKey(Key(key));
 
-Finder _mark(int index, String mark) =>
-    find.descendant(of: _control('cell_$index'), matching: find.text(mark));
+Finder _mark(int index, String mark) => find.descendant(
+  of: _control('cell_$index'),
+  matching: mark.isEmpty
+      ? find.bySemanticsLabel(RegExp(r', empty$'))
+      : find.text(mark),
+  matchRoot: true,
+);
 
 void _expectBoard(List<String> marks) {
   for (var index = 0; index < marks.length; index++) {

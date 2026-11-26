@@ -30,6 +30,8 @@ class GamePage extends StatelessWidget {
     builder: (context, state) {
       final session = state.session;
       final active = session?.status == GameStatus.inProgress;
+      final restart = state.isReady ? () => _restart(context) : null;
+      const restartKey = Key('restart_game');
       return Scaffold(
         appBar: AppBar(title: const Text('Game')),
         body: session == null
@@ -73,13 +75,20 @@ class GamePage extends StatelessWidget {
                                 const GameRetryRequested(),
                               ),
                             ),
-                          OutlinedButton(
-                            key: const Key('restart_game'),
-                            onPressed: state.isReady
-                                ? () => _restart(context)
-                                : null,
-                            child: Text(active ? 'Restart' : 'Play again'),
-                          ),
+                          if (active)
+                            OutlinedButton.icon(
+                              key: restartKey,
+                              onPressed: restart,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Restart'),
+                            )
+                          else
+                            FilledButton.icon(
+                              key: restartKey,
+                              onPressed: restart,
+                              icon: const Icon(Icons.replay_rounded),
+                              label: const Text('Play again'),
+                            ),
                         ],
                       ),
                     ),

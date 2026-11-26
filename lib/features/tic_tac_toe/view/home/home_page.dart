@@ -77,9 +77,10 @@ class _HomePageState extends State<HomePage> {
         }
       },
       builder: (context, state) {
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
         final session = (_beforeStart ?? state).session;
         final active = session?.status == GameStatus.inProgress;
-        const newGame = Text('New game');
         final canInteract = state.isReady && _beforeStart == null;
         final newGameAction = canInteract ? _startGame : null;
         return Scaffold(
@@ -94,11 +95,7 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        widget.title,
-                        style: Theme.of(context).textTheme.headlineLarge,
-                        textAlign: TextAlign.center,
-                      ),
+                      _HomeHero(title: widget.title),
                       const SizedBox(height: AppSpacing.large),
                       if (state.isWorking)
                         const LinearProgressIndicator(
@@ -121,15 +118,16 @@ class _HomePageState extends State<HomePage> {
                               children: [
                                 Text(
                                   'Saved game · ${session!.difficulty.label}',
-                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: AppSpacing.small),
-                                FilledButton(
+                                FilledButton.icon(
                                   key: const Key('continue_game'),
                                   onPressed: canInteract
                                       ? () => context.goNamed(Routes.game)
                                       : null,
-                                  child: const Text('Continue game'),
+                                  icon: const Icon(Icons.play_arrow_rounded),
+                                  label: const Text('Continue game'),
                                 ),
                               ],
                             ),
@@ -146,6 +144,13 @@ class _HomePageState extends State<HomePage> {
                             textAlign: TextAlign.center,
                           ),
                         ),
+                      Text(
+                        'Difficulty',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.small),
                       DifficultySelector(
                         selected: _difficulty,
                         onChanged: canInteract
@@ -153,23 +158,27 @@ class _HomePageState extends State<HomePage> {
                                   setState(() => _difficulty = difficulty)
                             : null,
                       ),
-                      const SizedBox(height: AppSpacing.small),
+                      const SizedBox(height: AppSpacing.medium),
                       if (active)
-                        OutlinedButton(
+                        OutlinedButton.icon(
                           key: const Key('new_game'),
                           onPressed: newGameAction,
-                          child: newGame,
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('New game'),
                         )
                       else
-                        FilledButton(
+                        FilledButton.icon(
                           key: const Key('new_game'),
                           onPressed: newGameAction,
-                          child: newGame,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('New game'),
                         ),
-                      TextButton(
+                      const SizedBox(height: AppSpacing.small),
+                      TextButton.icon(
                         key: const Key('history'),
                         onPressed: () => context.goNamed(Routes.history),
-                        child: const Text('History'),
+                        icon: const Icon(Icons.history_rounded),
+                        label: const Text('History'),
                       ),
                     ],
                   ),
@@ -179,6 +188,78 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _HomeHero extends StatelessWidget {
+  const _HomeHero({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    const marks = ['X', '', 'O', '', 'X', '', 'O', '', ''];
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.large),
+        border: Border.all(color: colors.outlineVariant),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [colors.primaryContainer, colors.surfaceContainerLow],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.large),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                width: 128,
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final mark in marks)
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.surface.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(AppSpacing.small),
+                        ),
+                        child: Icon(
+                          switch (mark) {
+                            'X' => Icons.close_rounded,
+                            'O' => Icons.circle_outlined,
+                            _ => Icons.fiber_manual_record,
+                          },
+                          size: mark.isEmpty ? 4 : 23,
+                          color: switch (mark) {
+                            'X' => colors.primary,
+                            'O' => colors.tertiary,
+                            _ => colors.outline,
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.medium),
+            Semantics(
+              header: true,
+              child: Text(title, style: theme.textTheme.displaySmall),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

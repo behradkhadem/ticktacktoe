@@ -35,7 +35,9 @@ class DifficultySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = Theme.of(context).textTheme.labelLarge;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final textStyle = theme.textTheme.labelLarge;
     final horizontalWidth = _horizontalWidth(context, textStyle);
     return LayoutBuilder(
       builder: (context, constraints) => SegmentedButton<Difficulty>(
@@ -52,6 +54,21 @@ class DifficultySelector extends StatelessWidget {
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: _padding, vertical: 8),
           ),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colors.outlineVariant),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return null;
+            return states.contains(WidgetState.selected)
+                ? colors.primaryContainer
+                : colors.surfaceContainerLow;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return null;
+            return states.contains(WidgetState.selected)
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant;
+          }),
         ),
         selectedIcon: const Icon(Icons.check, size: _iconSize),
         segments: [

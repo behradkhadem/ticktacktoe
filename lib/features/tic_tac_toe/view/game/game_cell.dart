@@ -28,11 +28,16 @@ class GameCell extends StatelessWidget {
       Player.computer => colors.tertiary,
       null => colors.onSurface,
     };
-    final border = winning
-        ? BorderSide(color: markColor, width: 3)
-        : BorderSide(
-            color: onTap == null ? colors.outlineVariant : colors.outline,
+    final tileColor = player == null
+        ? colors.surfaceContainer
+        : Color.alphaBlend(
+            markColor.withValues(alpha: winning ? 0.22 : 0.08),
+            colors.surfaceContainer,
           );
+    final border = BorderSide(
+      color: winning ? markColor : colors.outlineVariant,
+      width: winning ? 2 : 1,
+    );
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.small / 2),
       child: OutlinedButton(
@@ -40,11 +45,11 @@ class GameCell extends StatelessWidget {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.all(AppSpacing.small),
-          backgroundColor: colors.surfaceContainerLow,
-          disabledBackgroundColor: colors.surfaceContainerLow,
+          backgroundColor: tileColor,
+          disabledBackgroundColor: tileColor,
           side: border,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppSpacing.medium),
           ),
         ),
         child: Semantics(
@@ -52,13 +57,22 @@ class GameCell extends StatelessWidget {
               'Row ${index ~/ 3 + 1}, column ${index % 3 + 1}, ${mark ?? 'empty'}'
               '${winning ? ', winning cell' : ''}',
           child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                mark ?? '',
-                style: theme.textTheme.displaySmall?.copyWith(color: markColor),
-              ),
-            ),
+            child: mark == null
+                ? Icon(
+                    Icons.fiber_manual_record,
+                    size: 6,
+                    color: colors.outline,
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      mark,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        color: markColor,
+                        fontSize: 56,
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),
