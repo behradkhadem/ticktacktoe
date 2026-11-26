@@ -12,10 +12,10 @@ This file records **what has actually been done, what has been verified, and wha
 | Active milestone | S5 — Partial |
 | Last updated | 2026-11-26 |
 | Last agent | Codex |
-| Branch / checkpoint | `main` / `test(e2e): verify gameplay and automate mobile builds` |
+| Branch / checkpoint | `main` / `chore(build): check iOS prerequisites and record Android recovery` |
 | Next action | Run the iOS build script and device checks on macOS, then finish GitHub submission. |
 | Known blockers | iOS needs macOS and Xcode (B01). GitHub submission needs a remote (B02). |
-| Submission readiness | Android release, integration tests and offline restoration verified. iOS verification and GitHub submission remain open. |
+| Submission readiness | Android release, integration tests, offline restoration and recovery after termination between X and O saves verified. iOS verification and GitHub submission remain open. |
 
 The owner has confirmed v1.1 product decisions. The iOS baseline build remains pending.
 
@@ -56,7 +56,7 @@ The exit criteria below are a short index to SPEC §9, not substitutes for its f
 | S2 | Drift schema, feature repository, transactional abandonment, restoration, history and get_it | AC08, AC09 DB, AC10 DB, AC14 DB, AC20 DB, AC22 DB | Day 2 | Verified | 14 SQLite tests passed, including schema-v1 restore and transaction rollback. DI substitution passed. See V03–V06. |
 | S3 | GameBloc, HistoryCubit, recovery/concurrency, basic navigation | AC02–AC07 controller, AC09, AC11, AC13–AC14, AC20, AC22 controller | Day 2–3 | Verified | 15 GameBloc, two HistoryCubit and 12 widget tests passed, including both replacement paths, save-before-display, recovery and navigation. See V04–V06. |
 | S4 | Dark theme, reusable widgets, difficulty selector, responsive/error/empty states | AC02–AC03 UI, AC07 UI, AC10 UI, AC14 UI, AC18, AC22 UI, AC23 | Day 3 | Verified | 17 widget tests and Android visual and accessibility review. See V04–V06, V12 and V17. |
-| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | Android release, both integration scenarios, offline gameplay and force-stop restoration verified on the attached Samsung (V07–V10). iOS build and device checks remain open (B01). |
+| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | Android release, both integration scenarios, offline gameplay and force-stop restoration verified on the attached Samsung (V07–V10). Pending O recovery after force-stop verified on an Android emulator (V18). iOS build and device checks remain open (B01). |
 | S6 | Final AC review, simplify code, README, GitHub submission, optional demo | AC12, AC17, AC19; disclose remaining gaps | Day 5 | Partial | Local source and README review complete (V13). GitHub submission remains open (B02). Optional demo deferred. |
 
 Target days are a guide from SPEC, not a reason to defer testing or builds. No calendar dates are assumed.
@@ -77,7 +77,7 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC06 | R03, R10, R20 | Reject illegal or terminal-session moves | Pass | Engine tests reject invalid actors, cells and all ended statuses. Bloc tests verify no writes for illegal and terminal taps or taps during pending O. |
 | AC07 | R04 | All wins, draws, win precedence and no extra NPC move | Pass | Engine tests verify all eight win lines for each player, a draw and win precedence. Bloc skips O after a terminal X move. Widget test verifies the result, highlight semantics and read-only board. |
 | AC08 | R05 | Per-move persistence, unique active row and rollback | Pass | SQLite verifies move snapshots, rejects a second active row and rolls back an archive when insertion fails. Bloc tests verify separate saves and preservation of the prior snapshot after rollback. |
-| AC09 | R06, R16, R21 | Reopen Home/Continue, restore ID/board/difficulty and pending O | Partial | V10 confirms that an actual Android force-stop preserves the committed board and difficulty with no extra history entry. File reopen and Bloc tests cover the original ID and pending O recovery. Manual termination between the X and O saves and iOS restoration were not exercised. |
+| AC09 | R06, R16, R21 | Reopen Home/Continue, restore ID/board/difficulty and pending O | Partial | V10 verified Android release restoration after a committed X/O turn. V18 verified Android force-stop between the saves: the new process offered Continue on Home, saved O once on the same session ID, and left history unchanged. iOS restoration remains open (B01). |
 | AC10 | R07, R20 | Mixed ended history, sorting, no duplicates or active rows | Pass | V07 verifies exactly one Easy win or Abandoned row and excludes the active replacement. SQLite and widget tests cover all four ended statuses and newest-first ordering. |
 | AC11 | R08 | Navigation, back preserves progress, invalid route fallback | Pass | V07 verifies safe direct Game entry, Back and Continue with the same board, and Home-to-History navigation. Widget tests also cover navigation during a pending start. |
 | AC12 | R09, R17 | MVVM boundaries, get_it, reusable UI and Strategy | Pass | V13 confirms pure game logic, constructor-injected ViewModels, registered strategy selection, the replaceable core service, provider-owned controllers and focused UI widgets. |
@@ -102,12 +102,12 @@ Update the latest result per check; add a row only when a distinct check is need
 | V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK/build-tools 36.0.0, and JDK 21.0.10. Doctor passed and licenses were accepted. Flutter detected the Samsung SM S721B (Android 17, API 37). iOS tooling is unavailable. |
 | V02 | `flutter pub get` | Pass | Initial pub.dev lookup returned HTTP 403 for `webdriver`. `flutter pub get --offline` resolved the SDK test dependencies from cache, and `flutter pub get` then passed with the updated lockfile. |
 | V03 | `dart run build_runner build` | Pass | S5 build script regenerated the Drift source in the clean source snapshot. It matched the tracked file byte for byte. |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | Checked 51 files with zero changes. |
-| V05 | `flutter analyze` | Pass | `flutter analyze --no-pub` reported no issues. |
-| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --no-pub --reporter expanded` passed all 82 tests. |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | Rechecked Dart source at `842caeb`. Formatted 51 files with zero changes. |
+| V05 | `flutter analyze` | Pass | `flutter analyze --no-pub` reported no issues at `842caeb`. |
+| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --no-pub --reporter expanded` passed all 82 tests at `842caeb`. |
 | V07 | `flutter test integration_test/game_flow_test.dart -d R5CY529JHQE --reporter expanded` | Pass | Both scenarios passed twice on the Samsung SM S721B. Temporary Gradle init scripts worked around HTTP 403 for AndroidX metadata. One used cached fixed versions offline and the other used Google Maven’s alternate endpoint for the affected test groups. |
 | V08 | `bash scripts/build_android.sh` (verify build type/output) | Pass | Git Bash built `build/app/outputs/flutter-apk/app-release.apk` (55,644,804 bytes) from a clean source snapshot with pre-cached SQLite binaries. A temporary Gradle init script used offline mode with cached AndroidX Test runner 1.3.0, rules 1.2.0 and Espresso core 3.3.0 after metadata and SQLite downloads failed. `aapt` verified Tick Tack Toe, min API 24 and target API 36. `apksigner` verified debug signing. SQLite is included for all three Android ABIs. |
-| V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Blocked | Git Bash syntax check passed. Windows cannot run the iOS build (B01). |
+| V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Blocked | Git Bash syntax check passed. The script exited with code 1 on Windows with a macOS/Xcode diagnostic before dependency resolution. The macOS build and artifact remain unverified (B01). |
 | V10 | Android: installed app, offline, force-stop/reopen, history and restart | Pass | Installed the release APK via `adb -s R5CY529JHQE install -r`. With airplane mode on and Wi-Fi off, verified cold Home, X first, a committed X/O turn, OS `am force-stop` followed by `am start` with a new PID, and Continue restoring the same Hard board. History stayed empty until Restart created one Abandoned entry. Under Android light mode and Arabic app locale the app used a dark background and English labels/dates. Prior phone settings were restored. |
 | V11 | iOS: installed app, offline, terminate/reopen, history and restart | Blocked | Requires an iOS build and test target (B01). |
 | V12 | UI manual review: small/normal/large layout, text scale, accessibility, dark/English | Pass | Pixel_8_API_34, via `adb` screenshots, input and `uiautomator dump`. Reviewed 320, 411 and 800 logical-pixel widths, font scale 2.0 and Arabic app locale with Android in light mode. Confirmed scrolling to Restart, readable dialog and History, dark English UI, selection semantics, actionable empty cells and three labeled winning cells. |
@@ -116,6 +116,7 @@ Update the latest result per check; add a row only when a distinct check is need
 | V15 | S2 Android SQLite packaging: `flutter build apk --release` | Pass | MVVM refactor: `build/app/outputs/flutter-apk/app-release.apk` (47.3 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. The APK contains `libsqlite3.so` for arm64-v8a, armeabi-v7a and x86_64. Device database use remains pending. |
 | V16 | S3 Android release: `flutter build apk --no-pub --release` | Pass | Windows build produced `build/app/outputs/flutter-apk/app-release.apk` (53.2 MB). `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. `tar -tf` verified `libsqlite3.so` for all three ABIs. Device gameplay remains pending. |
 | V17 | S4 Android debug: `flutter build apk --debug --no-pub` | Pass | Built `build/app/outputs/flutter-apk/app-debug.apk` on Windows and installed it using `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk` for V12. |
+| V18 | Android: force-stop after X commits and before O saves | Pass | On Pixel_8_API_34, installed the `842caeb` debug APK built with `flutter build apk --debug --no-pub`. A temporary Gradle init script used cached AndroidX versions after a metadata HTTP 403. Launched with Impeller disabled for this emulator session after an emulator launch hung with the default renderer. Paused at a Dart breakpoint after the X save and verified the SQLite row held `X........` with computer turn. Used `adb -s emulator-5554 shell am force-stop com.example.ticktacktoe` and relaunched with `am start`. A new PID showed Home with Continue. SQLite had the same Medium session ID and creation timestamp, board `X...O....`, human turn and identical history. |
 
 For E2E, note each actual platform/device tested (at least one executed core E2E is mandatory; do not imply both ran if only one did). For restoration, distinguish reinitializing the app/database in a test from actual OS-level termination. For builds, note the command exit result and verified artifact path; iOS simulator output is acceptable. If a required toolchain is unavailable, record why and leave the applicable AC incomplete. Never fabricate console output or mark a build verified from reading a script.
 
@@ -133,6 +134,12 @@ Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference i
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-26 — Codex / S5 pending-turn restoration
+
+- Verified an actual Android process stop between the X and O saves. The new process restored the same session, resolved O once and left history unchanged (V18, AC09).
+- Added an early macOS/Xcode check to the iOS build script. Shell syntax, formatting, analysis and all 82 local tests passed. The script reports the missing native toolchain on Windows (V09).
+- Committed the script and documentation changes on `main` over `842caeb`. Next, build and verify iOS on a macOS test host, then finish GitHub submission after the owner supplies the destination.
 
 ### 2026-11-26 — Codex / S5 and local S6 review
 
@@ -204,13 +211,13 @@ Append one concise entry per meaningful session, newest first. Do not log every 
 Check each item only with evidence in the ledgers above; see SPEC §10 for the full submission checklist.
 
 - [ ] All mandatory and owner-requested acceptance criteria passed, or gaps explicitly disclosed with reasons.
-- [ ] Formatting, static analysis and automated tests pass; at least one core E2E actually executed.
+- [x] Formatting, static analysis and automated tests pass; at least one core E2E actually executed.
 - [ ] Android and iOS build scripts executed and artifacts verified; both apps checked offline and after real termination/reopen, or missing checks disclosed.
-- [ ] History includes completed and abandoned sessions; transactional restart and one-active-session behavior verified.
-- [ ] UI reviewed for usability, responsive layout, semantics, English LTR and dark-only theme.
+- [x] History includes completed and abandoned sessions; transactional restart and one-active-session behavior verified.
+- [x] UI reviewed for usability, responsive layout, semantics, English LTR and dark-only theme.
 - [ ] README, source, generated Drift files, lockfile, scripts and GitHub history complete; no secrets or unwanted build artifacts.
 - [ ] Owner can explain game rules, strategies/Minimax, Bloc concurrency, save-before-emit, partial unique index, rollback and test seams in the live review.
-- [ ] Optional demo recorded or explicitly skipped.
+- [x] Optional demo recorded or explicitly skipped.
 - [ ] Final checkpoint and incomplete requirement disclosure updated before submission.
 
 A checkbox indicating a gap was disclosed does not turn a mandatory failed or blocked AC into a pass. The assignment owner decides whether to submit with remaining gaps.

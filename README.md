@@ -26,7 +26,7 @@ Initial builds need access to pub.dev, Google Maven, and the SQLite native binar
 | Android | `bash scripts/build_android.sh` | `build/app/outputs/flutter-apk/app-release.apk` |
 | iOS simulator | `bash scripts/build_ios.sh` | Expected at `build/ios/iphonesimulator/Runner.app` |
 
-Both scripts resolve dependencies and regenerate the checked-in Drift source. The Android APK is a release build signed with the template’s local debug key. The iOS script builds a debug simulator app without production signing.
+Both scripts resolve dependencies and regenerate the checked-in Drift source. The Android APK is a release build signed with the template’s local debug key. The iOS script checks for macOS and Xcode before building a debug simulator app without production signing.
 
 ## Tests
 
@@ -39,7 +39,7 @@ flutter test integration_test/game_flow_test.dart -d <device-id>
 
 The integration tests drive the real app and repository against isolated SQLite files. They inject a deterministic Easy opponent to verify the exact board, result, and history entries. Unit tests exercise the production strategies, including every legal human continuation against Hard.
 
-To check restoration on a device, install the built app, turn on airplane mode, and cold-start it. Start a game and wait for O’s reply. Force-stop the app at the OS level, reopen it, and verify that Home offers Continue with the saved difficulty and board. Check that History stays empty until you confirm Restart, after which it shows one Abandoned entry.
+To check restoration on a device, start with a fresh installation and cold-start it in airplane mode. Start a game and wait for O’s reply. Terminate the app at the OS level, reopen it, and verify that Home offers Continue with the saved difficulty and board. Check that History stays empty until you confirm Restart, after which it shows one Abandoned entry. Use `adb shell am force-stop com.example.ticktacktoe` on Android, or `xcrun simctl terminate booted com.example.ticktacktoe` on a booted iOS simulator for the termination check.
 
 ## Architecture
 
@@ -53,6 +53,6 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 ## Submission status
 
 - Formatting and analysis passed, as did all 82 local tests and both integration scenarios on a Samsung SM S721B running Android 17. The Android build script produced the release APK from a clean source snapshot. The Windows host needed cached SQLite and AndroidX dependencies after the normal download endpoints failed. See [the verification ledger](docs/PROGRESS.md#5-verification-ledger) for the build conditions.
-- The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry. Pending O recovery was verified in the database and Bloc tests.
+- The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
 - iOS build, installation, offline play, and process-restoration checks require macOS with Xcode and an iOS test target. They remain open on the Windows host.
 - GitHub submission is pending. The local checkout has no configured remote.
