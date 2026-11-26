@@ -19,6 +19,30 @@ flutter run -d <device-id>
 
 Initial builds need access to pub.dev and the platform build dependencies, including Google Maven for Android and the pinned SQLite binaries on GitHub Releases. Installed builds play and save locally without a network connection.
 
+## Make commands
+
+Install GNU Make and put it on your `PATH` alongside `flutter` and `dart`. Run `make` from the repository root to list the available targets. On Windows, use Git Bash for the build targets. From PowerShell, point `BASH` to Git Bash if `bash` resolves to WSL, for example `make build-android "BASH=C:/Program Files/Git/bin/bash.exe"`.
+
+```sh
+make doctor
+make setup
+make devices
+make run DEVICE=emulator-5554
+make check
+make integration-test DEVICE=emulator-5554
+```
+
+Replace `emulator-5554` with the Android or iOS device ID from `make devices`. The iOS simulator and both iOS build targets require macOS and Xcode.
+
+| Workflow | Targets |
+| --- | --- |
+| Setup and generation | `make setup` fetches dependencies and regenerates Drift source. Run `make deps` or `make generate` to do either step on its own. |
+| Device discovery | `make devices` lists connected targets. `make emulators` lists available emulators. |
+| Local checks | `make check` runs `make format-check`, `make analyze`, and `make test`. Use `make format` to apply formatting or `make coverage` to write `coverage/lcov.info`. |
+| Mobile flow | `make run DEVICE=<device-id>` launches the app. `make integration-test DEVICE=<device-id>` runs the game flow test. |
+| Native builds | `make build-android`, `make build-ios`, and `make build-ios-device` call the build scripts listed below. |
+| Cleanup | `make clean` runs `flutter clean`. Run `make setup` to restore dependencies and regenerate Drift source afterward. |
+
 ## Build
 
 | Platform | Command | Output |
