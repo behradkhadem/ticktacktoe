@@ -8,22 +8,22 @@ This file records **what has actually been done, what has been verified, and wha
 
 | Field | Value |
 |---|---|
-| Project phase | App foundation implemented |
-| Active milestone | S0 — Partial; iOS baseline build pending |
+| Project phase | Domain rules and opponent strategies verified |
+| Active milestone | S1 — Verified |
 | Last updated | 2026-11-26 |
 | Last agent | Codex |
-| Branch / S0 base commit | `main` / `7554eee` |
-| Next action | Start S1 with board and engine tests. Run the iOS baseline build when macOS and Xcode are available. |
+| Branch / S1 base commit | `main` / `2cecdfb` |
+| Next action | Start S2 with the Drift schema, repository, and SQLite tests for persistence and atomic replacement. |
 | Known blockers | iOS build requires macOS and Xcode (B01). Android SDK licenses warning did not block the APK build. |
 | Submission readiness | Not ready — implementation and verification pending |
 
-The owner has confirmed v1.1 product decisions. No implementation progress or successful checks are assumed by this initial document. Reconcile the tracker with the actual repository at the first session.
+The owner has confirmed v1.1 product decisions. The iOS baseline build remains pending.
 
 ## 2. Agent operating protocol
 
 **At the start of every implementation session:**
 
-1. Read `docs/AGENTS.md`, `docs/PRD.md`, `docs/SPEC.md` and this file. For Claude Code, also follow `docs/CLAUDE.md`.
+1. Read `AGENTS.md`, `docs/PRD.md`, `docs/SPEC.md` and this file. For Claude Code, also follow `CLAUDE.md`.
 2. Inspect `git status --short --branch`, recent commits, and the relevant code/tests. Treat this file as a checkpoint, not proof that the working tree is unchanged. Preserve owner changes and unrelated work; never discard changes to match an old checkpoint.
 3. Resume the current milestone or the next unfinished one. Identify the applicable AC IDs and the smallest useful change. Present a short plan for a new milestone or cross-layer change; do not repeat settled decisions or request approval for trivial implementation details.
 
@@ -52,7 +52,7 @@ The exit criteria below are a short index to SPEC §9, not substitutes for its f
 | Slice | Scope | Linked ACs / exit criteria | Target | Status | Evidence / remaining work |
 |---|---|---|---|---|---|
 | S0 | Inspect project; SDK/native toolchains, docs, minimal dependencies and early baseline builds | Baseline analyze/build results recorded; existing project preserved | Day 1 | Partial | Branded app shell, clean analysis, widget smoke test and release APK verified. iOS baseline build pending (B01). |
-| S1 | Immutable domain, engine, Easy/Medium/Hard strategies and factory; unit tests | AC06, AC07 domain, AC20 domain | Day 1 | Pending | — |
+| S1 | Immutable domain, engine, Easy/Medium/Hard strategies and factory; unit tests | AC06, AC07 domain, AC20 domain | Day 1 | Verified | 33 domain tests passed. Formatting, analysis and full suite passed (V04–V06). |
 | S2 | Drift schema, repository, transactional abandonment, restoration, history and get_it | AC08, AC09 DB, AC10 DB, AC14 DB, AC22 DB | Day 2 | Pending | — |
 | S3 | GameBloc, HistoryCubit, recovery/concurrency, basic navigation | AC02–AC07 controller, AC09, AC11, AC13–AC14, AC20, AC22 controller | Day 2–3 | Pending | — |
 | S4 | Dark theme, reusable widgets, difficulty selector, responsive/error/empty states | AC02–AC03 UI, AC07 UI, AC10 UI, AC14 UI, AC18, AC22 UI, AC23 | Day 3 | Pending | — |
@@ -73,9 +73,9 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC02 | R02, R16 | New session, all difficulties, X first | Not run | — |
 | AC03 | R02, R05, R20 | Cancel/confirm replacement, archive once, correct difficulty | Not run | — |
 | AC04 | R02, R07 | New game after completion preserves prior result | Not run | — |
-| AC05 | R03 | Persisted turns, rapid taps and overlapping actions | Not run | — |
-| AC06 | R03, R10, R20 | Reject illegal or terminal-session moves | Not run | — |
-| AC07 | R04 | All wins, draws, win precedence and no extra NPC move | Not run | — |
+| AC05 | R03 | Persisted turns, rapid taps and overlapping actions | Partial | `game_engine_test.dart` verifies legal moves alternate turns. Persistence, overlap and E2E checks remain. |
+| AC06 | R03, R10, R20 | Reject illegal or terminal-session moves | Partial | `game_engine_test.dart` verifies invalid actors, cells and all ended statuses. Bloc no-write checks remain. |
+| AC07 | R04 | All wins, draws, win precedence and no extra NPC move | Partial | `game_engine_test.dart` verifies all eight lines for each player, draw and win precedence. Bloc and widget checks remain. |
 | AC08 | R05 | Per-move persistence, unique active row and rollback | Not run | — |
 | AC09 | R06, R16, R21 | Reopen Home/Continue, restore ID/board/difficulty and pending O | Not run | — |
 | AC10 | R07, R20 | Mixed ended history, sorting, no duplicates or active rows | Not run | — |
@@ -88,7 +88,7 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC17 | R13 | Complete GitHub source, lockfile, generated files and real commits | Not run | — |
 | AC18 | R14, R18, R21 | Responsive UI, text scaling, contrast, semantics | Not run | — |
 | AC19 | R15 | README instructions, decisions and incomplete requirement disclosure | Not run | — |
-| AC20 | R16, R17 | Legal Easy, tactical Medium, exhaustive Hard, factory/restore | Not run | — |
+| AC20 | R16, R17 | Legal Easy, tactical Medium, exhaustive Hard, factory/restore | Partial | `opponent_strategy_test.dart` covers all three policies and factory selection. Hard never loses across all legal human continuations. Bloc and DB restoration checks remain. |
 | AC21 | R19 | Optional 2–3 minute demo | Not run | Optional |
 | AC22 | R20 | Atomic abandonment with original data preserved, one new active | Not run | — |
 | AC23 | R21 | Name, English LTR/dates, dark theme, Home launch and X first | Partial | `test/widget_test.dart` verifies the Home title, English LTR and dark Material 3 with a light device and Arabic locale. Android APK label and iOS plist name checked. Dates, first turn and device checks remain. |
@@ -100,11 +100,11 @@ Update the latest result per check; add a row only when a distinct check is need
 | Check | Command / verification | Latest result | Revision, environment and evidence |
 |---|---|---|---|
 | V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK and build-tools 36.0.0, and Android Studio JDK 21. Android license warning. `flutter emulators` lists `Pixel_8_API_34`. iOS tooling unavailable on this host. |
-| V02 | `flutter pub get` | Pass | Resolved existing dependencies. Lockfile unchanged. |
+| V02 | `flutter pub get` | Pass | S1: `flutter pub add equatable` resolved 3.0.0 on Flutter 3.44.8 and updated the lockfile. |
 | V03 | `dart run build_runner build --delete-conflicting-outputs` | Not run | — |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Partial | `dart format --output=none --set-exit-if-changed lib test` passed with 3 files checked. `integration_test` is scheduled for S5. |
-| V05 | `flutter analyze` | Pass | S0 working tree. No issues. |
-| V06 | `flutter test` (domain, Bloc/Cubit, DB, widget suite) | Pass | Full suite at S0: one app shell widget test passed. Domain, controller and database suites are scheduled for later milestones. |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Partial | S1: `dart format --output=none --set-exit-if-changed lib test` passed with 17 files checked. `integration_test` is scheduled for S5. |
+| V05 | `flutter analyze` | Pass | S1 working tree. No issues after adopting initializing formals for private dependencies. |
+| V06 | `flutter test` (domain, Bloc/Cubit, DB, widget suite) | Pass | S1: `flutter test --reporter expanded` passed all 34 current tests (33 domain, one app shell widget). Controller and database suites are scheduled for later milestones. |
 | V07 | `flutter test integration_test/game_flow_test.dart -d <device-id>` | Not run | — |
 | V08 | `bash scripts/build_android.sh` (verify build type/output) | Not run | — |
 | V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Not run | — |
@@ -129,6 +129,14 @@ Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference i
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-26 — Codex / S1
+
+- Goal and ACs: Verify the domain portions of AC06, AC07 and AC20 and cover turn alternation for AC05.
+- Changes: Added immutable board and session models with Equatable, a move engine and injected Easy, Medium and Hard strategies. Domain timestamps from the engine are normalized to UTC.
+- Verification: The initial focused run failed because the domain classes were absent. After implementation, `flutter test test/features/tic_tac_toe/domain --reporter expanded` passed all 33 domain tests. Formatting for `lib test`, analysis and all 34 current tests passed. Native builds were outside this domain slice.
+- Git: The S1 commit on `main` is based on `2cecdfb`.
+- Next: Implement and test Drift persistence and transactional session replacement in S2. iOS verification still requires macOS and Xcode (B01).
 
 ### 2026-11-26 — Codex / S0
 
