@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/routes/routes.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../bloc/game_bloc.dart';
-import '../model/data/game_status.dart';
-import 'widgets/game_board.dart';
-import 'widgets/game_status_indicator.dart';
-import 'widgets/replacement_dialog.dart';
-import 'widgets/retry_message.dart';
+import '../../../../core/routes/routes.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../bloc/game_bloc.dart';
+import '../../model/data/game_status.dart';
+import '../widgets/replacement_dialog.dart';
+import '../widgets/retry_message.dart';
+import 'game_board.dart';
+import 'game_status_indicator.dart';
 
 class GamePage extends StatelessWidget {
   const GamePage({super.key});

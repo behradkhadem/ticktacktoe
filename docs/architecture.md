@@ -43,10 +43,21 @@ lib/
     │   ├── game_engine.dart
     │   └── opponent/         # Strategy contract, implementations and factory
     └── view/
-        ├── home_page.dart
-        ├── game_page.dart
-        ├── history_page.dart
-        └── widgets/
+        ├── game_labels.dart
+        ├── home/
+        │   ├── home_page.dart
+        │   └── difficulty_selector.dart
+        ├── game/
+        │   ├── game_page.dart
+        │   ├── game_board.dart
+        │   ├── game_cell.dart
+        │   └── game_status_indicator.dart
+        ├── history/
+        │   ├── history_page.dart
+        │   └── history_tile.dart
+        └── widgets/           # Shared across screens
+            ├── replacement_dialog.dart
+            └── retry_message.dart
 ```
 
 Use `bloc/` for a feature that uses Bloc, and `cubit/` for a Cubit-only feature. Keep both controller types in `tic_tac_toe/bloc/` so the feature has three top-level directories. Mirror the relevant structure in `test/`.

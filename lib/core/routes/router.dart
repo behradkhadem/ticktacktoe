@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/tic_tac_toe/bloc/game_bloc.dart';
 import '../../features/tic_tac_toe/bloc/history_cubit.dart';
-import '../../features/tic_tac_toe/view/game_page.dart';
-import '../../features/tic_tac_toe/view/history_page.dart';
-import '../../features/tic_tac_toe/view/home_page.dart';
+import '../../features/tic_tac_toe/view/game/game_page.dart';
+import '../../features/tic_tac_toe/view/history/history_page.dart';
+import '../../features/tic_tac_toe/view/home/home_page.dart';
 import 'routes.dart';
 
 GoRouter createRouter({

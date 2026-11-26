@@ -39,7 +39,7 @@ The integration test needs an Android/iOS device or simulator. iOS building need
 
 ## Project layout
 
-Home, Game and History share one feature under `lib/features/tic_tac_toe/`. Its MVVM directories are `bloc/` for GameBloc and HistoryCubit, `model/` with `data/` and `repository/`, and `view/` for pages and widgets. A Cubit-only feature uses `cubit/` instead of `bloc/`. Mirror the relevant layout under `test/` and create directories when their first file is needed. See [the architecture guide](docs/architecture.md) for the complete tree.
+Home, Game and History share one feature under `lib/features/tic_tac_toe/`. Its MVVM directories are `bloc/` for GameBloc and HistoryCubit, `model/` with `data/` and `repository/`, and `view/` for the UI. Keep pages and their screen-specific widgets in `view/home/`, `view/game/` and `view/history/`. Shared widgets live in `view/widgets/` and shared game labels live at the root of `view/`. A Cubit-only feature uses `cubit/` instead of `bloc/`. Mirror the relevant layout under `test/` and create directories when their first file is needed. See [the architecture guide](docs/architecture.md) for the complete tree.
 
 ## Architecture
 

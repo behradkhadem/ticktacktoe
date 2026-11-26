@@ -17,7 +17,7 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/minimax_strategy
 import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_factory.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/opponent_strategy.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/opponent/tactical_strategy.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/view/widgets/history_tile.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/view/history/history_tile.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =

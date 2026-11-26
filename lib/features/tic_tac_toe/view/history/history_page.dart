@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/theme/app_spacing.dart';
-import '../bloc/history_cubit.dart';
-import 'widgets/history_tile.dart';
-import 'widgets/retry_message.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../bloc/history_cubit.dart';
+import '../widgets/retry_message.dart';
+import 'history_tile.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});

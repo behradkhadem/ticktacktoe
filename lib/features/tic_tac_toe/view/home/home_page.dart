@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/routes/routes.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../bloc/game_bloc.dart';
-import '../model/data/difficulty.dart';
-import '../model/data/game_status.dart';
-import 'game_labels.dart';
-import 'widgets/difficulty_selector.dart';
-import 'widgets/replacement_dialog.dart';
-import 'widgets/retry_message.dart';
+import '../../../../core/routes/routes.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../bloc/game_bloc.dart';
+import '../../model/data/difficulty.dart';
+import '../../model/data/game_status.dart';
+import '../game_labels.dart';
+import '../widgets/replacement_dialog.dart';
+import '../widgets/retry_message.dart';
+import 'difficulty_selector.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.title});

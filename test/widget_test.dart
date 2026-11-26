@@ -13,7 +13,7 @@ import 'package:ticktacktoe/features/tic_tac_toe/model/data/game_status.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/data/player.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/game_engine.dart';
 import 'package:ticktacktoe/features/tic_tac_toe/model/repository/game_repository.dart';
-import 'package:ticktacktoe/features/tic_tac_toe/view/widgets/game_board.dart';
+import 'package:ticktacktoe/features/tic_tac_toe/view/game/game_board.dart';
 
 import 'features/tic_tac_toe/fake_game_repository.dart';
 
