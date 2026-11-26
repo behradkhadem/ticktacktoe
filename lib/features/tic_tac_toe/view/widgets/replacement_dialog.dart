@@ -13,6 +13,7 @@ Future<bool> confirmReplacement(BuildContext context, String action) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text('$action?'),
       content: const Text(
         'The current game will appear in History as Abandoned.',

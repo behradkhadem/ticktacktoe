@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/routes/routes.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../bloc/game_bloc.dart';
 import '../model/data/game_status.dart';
-import '../model/data/player.dart';
-import 'game_labels.dart';
 import 'widgets/game_board.dart';
+import 'widgets/game_status_indicator.dart';
 import 'widgets/replacement_dialog.dart';
 import 'widgets/retry_message.dart';
 
@@ -37,26 +37,18 @@ class GamePage extends StatelessWidget {
             : SafeArea(
                 child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpacing.large),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 380),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            session.difficulty.label,
-                            textAlign: TextAlign.center,
+                          GameStatusIndicator(
+                            difficulty: session.difficulty,
+                            status: session.status,
+                            currentTurn: session.currentTurn,
                           ),
-                          Text(
-                            active
-                                ? (session.currentTurn == Player.human
-                                      ? 'Your turn · X'
-                                      : 'Computer’s turn · O')
-                                : session.status.label,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.medium),
                           GameBoard(
                             board: session.board,
                             enabled: state.canMove,
@@ -64,8 +56,11 @@ class GamePage extends StatelessWidget {
                               HumanMoveRequested(index),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          if (state.isWorking) const LinearProgressIndicator(),
+                          const SizedBox(height: AppSpacing.medium),
+                          if (state.isWorking)
+                            const LinearProgressIndicator(
+                              semanticsLabel: 'Saving game',
+                            ),
                           if (state.failure case final failure?)
                             RetryMessage(
                               message: failure.message,

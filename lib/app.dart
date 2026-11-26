@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
 import 'core/routes/router.dart';
+import 'core/theme/app_theme.dart';
 import 'features/tic_tac_toe/bloc/game_bloc.dart';
 import 'features/tic_tac_toe/bloc/history_cubit.dart';
 
@@ -42,7 +43,7 @@ class _RoutedAppState extends State<_RoutedApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: _title,
     locale: const Locale('en'),
-    darkTheme: ThemeData.dark(useMaterial3: true),
+    darkTheme: AppTheme.dark,
     themeMode: ThemeMode.dark,
     routerConfig: _router,
   );

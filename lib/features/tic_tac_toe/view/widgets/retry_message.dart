@@ -9,7 +9,10 @@ class RetryMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Text(message, textAlign: TextAlign.center),
+      Semantics(
+        liveRegion: true,
+        child: Text(message, textAlign: TextAlign.center),
+      ),
       TextButton(onPressed: onRetry, child: const Text('Retry')),
     ],
   );

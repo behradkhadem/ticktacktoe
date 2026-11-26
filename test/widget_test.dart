@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,8 +47,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  GameSession playedSession(List<int> moves) {
-    var session = newSession(1, Difficulty.hard);
+  GameSession playedSession(List<int> moves, {int id = 1}) {
+    var session = newSession(id, Difficulty.hard);
     for (final move in moves) {
       session = const GameEngine().applyMove(
         session,
@@ -242,6 +243,128 @@ void main() {
     repository.history = () => Stream<List<GameSession>>.value([]);
     await tap(tester, find.text('Retry'));
     expect(find.text('No games in history yet.'), findsOneWidget);
+  });
+
+  testWidgets('History presents all ended outcomes in repository order', (
+    tester,
+  ) async {
+    repository.active = newSession(5, Difficulty.easy);
+    final abandoned = newSession(4, Difficulty.medium);
+    repository.ended.addAll([
+      GameSession(
+        id: abandoned.id,
+        board: abandoned.board,
+        currentTurn: abandoned.currentTurn,
+        status: GameStatus.abandoned,
+        difficulty: abandoned.difficulty,
+        createdAt: testTime,
+        updatedAt: testTime,
+        endedAt: testTime,
+      ),
+      playedSession([0, 3, 1, 4, 2], id: 3),
+      playedSession([0, 3, 1, 4, 8, 5], id: 2),
+      playedSession([0, 1, 2, 4, 3, 5, 7, 6, 8]),
+    ]);
+    await open(tester);
+    await tap(tester, control('history'));
+    final positions = [
+      for (final label in ['Abandoned', 'You won', 'Computer won', 'Draw'])
+        tester.getTopLeft(find.text(label)).dy,
+    ];
+    expect(positions.toSet(), hasLength(4));
+    expect(positions, orderedEquals([...positions]..sort()));
+    expect(find.text('In progress'), findsNothing);
+    expect(
+      find.textContaining(RegExp(r'(Medium|Hard) · .* · ')),
+      findsNWidgets(4),
+    );
+  });
+
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(800, 1024),
+  ]) {
+    testWidgets(
+      'screens remain usable at ${size.width.toInt()} px and 2× text',
+      (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(tester);
+        final selector = find.byType(SegmentedButton<Difficulty>);
+        if (size.width < 400) {
+          expect(
+            tester.widget<SegmentedButton<Difficulty>>(selector).direction,
+            Axis.vertical,
+          );
+        }
+        expect(
+          tester
+              .getSemantics(find.bySemanticsLabel(RegExp('^Medium')))
+              .flagsCollection
+              .isSelected,
+          Tristate.isTrue,
+        );
+        await tap(tester, control('difficulty_easy'));
+        await tap(tester, control('new_game'));
+        for (var index = 0; index < 9; index++) {
+          final cell = control('cell_$index');
+          await tester.ensureVisible(cell);
+          await tester.pumpAndSettle();
+          final label = find.bySemanticsLabel(
+            'Row ${index ~/ 3 + 1}, column ${index % 3 + 1}, empty',
+          );
+          expect(label, findsOneWidget);
+          expect(tester.getSize(cell).shortestSide, greaterThanOrEqualTo(48));
+          expect(cell.hitTestable(), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(label)
+                .getSemanticsData()
+                .hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+        }
+        expect(find.text('Your turn · X'), findsOneWidget);
+        await tap(tester, control('cell_0'));
+        final occupied = find.bySemanticsLabel('Row 1, column 1, X');
+        expect(occupied, findsOneWidget);
+        expect(
+          tester
+              .getSemantics(occupied)
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isFalse,
+        );
+        final colors = Theme.of(tester.element(control('cell_0'))).colorScheme;
+        expect(
+          tester.widget<Text>(find.text('X')).style?.color,
+          colors.primary,
+        );
+        expect(
+          tester.widget<Text>(find.text('O')).style?.color,
+          colors.tertiary,
+        );
+        await tap(tester, control('restart_game'));
+        await tap(tester, control('confirm_replacement'));
+        await tap(tester, find.byType(BackButton));
+        await tap(tester, control('history'));
+        expect(find.text('Abandoned'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('difficulty selector lays out horizontally when labels fit', (
+    tester,
+  ) async {
+    await open(tester);
+    final selector = tester.widget<SegmentedButton<Difficulty>>(
+      find.byType(SegmentedButton<Difficulty>),
+    );
+    expect(selector.direction, Axis.horizontal);
   });
 
   testWidgets(

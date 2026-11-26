@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../model/data/board.dart';
-import '../game_labels.dart';
+import 'game_cell.dart';
 
 class GameBoard extends StatelessWidget {
   const GameBoard({
@@ -29,9 +29,9 @@ class GameBoard extends StatelessWidget {
                 children: [
                   for (var index = 3 * row; index < 3 * row + 3; index++)
                     Expanded(
-                      child: _GameCell(
+                      child: GameCell(
                         index: index,
-                        mark: board.cells[index]?.mark,
+                        player: board.cells[index],
                         winning: winningLine?.contains(index) ?? false,
                         onTap: enabled && board.cells[index] == null
                             ? () => onCellTap(index)
@@ -42,48 +42,6 @@ class GameBoard extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _GameCell extends StatelessWidget {
-  const _GameCell({
-    required this.index,
-    required this.mark,
-    required this.winning,
-    required this.onTap,
-  });
-
-  final int index;
-  final String? mark;
-  final bool winning;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.all(3),
-      child: Semantics(
-        label:
-            'Row ${index ~/ 3 + 1}, column ${index % 3 + 1}, ${mark ?? 'empty'}'
-            '${winning ? ', winning cell' : ''}',
-        child: OutlinedButton(
-          key: Key('cell_$index'),
-          onPressed: onTap,
-          style: OutlinedButton.styleFrom(
-            padding: EdgeInsets.zero,
-            disabledForegroundColor: colors.onSurface,
-            disabledBackgroundColor: winning ? colors.primaryContainer : null,
-          ),
-          child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(mark ?? '', style: const TextStyle(fontSize: 28)),
-            ),
-          ),
-        ),
       ),
     );
   }

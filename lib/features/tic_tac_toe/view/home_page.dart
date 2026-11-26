@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/routes/routes.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../bloc/game_bloc.dart';
 import '../model/data/difficulty.dart';
 import '../model/data/game_status.dart';
 import 'game_labels.dart';
+import 'widgets/difficulty_selector.dart';
 import 'widgets/replacement_dialog.dart';
 import 'widgets/retry_message.dart';
 
@@ -57,9 +59,11 @@ class _HomePageState extends State<HomePage> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpacing.large),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpacing.contentWidth,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -68,8 +72,11 @@ class _HomePageState extends State<HomePage> {
                         style: Theme.of(context).textTheme.headlineLarge,
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 24),
-                      if (state.isWorking) const LinearProgressIndicator(),
+                      const SizedBox(height: AppSpacing.large),
+                      if (state.isWorking)
+                        const LinearProgressIndicator(
+                          semanticsLabel: 'Loading game',
+                        ),
                       if (state.failure case final failure?)
                         RetryMessage(
                           message: failure.message,
@@ -78,38 +85,48 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       if (active) ...[
-                        Text(
-                          'Saved game · ${session!.difficulty.label}',
-                          textAlign: TextAlign.center,
-                        ),
-                        FilledButton(
-                          key: const Key('continue_game'),
-                          onPressed: state.isReady
-                              ? () => context.goNamed(Routes.game)
-                              : null,
-                          child: const Text('Continue game'),
-                        ),
-                        const SizedBox(height: 16),
-                      ] else if (session != null)
-                        Text(session.status.label, textAlign: TextAlign.center),
-                      SegmentedButton<Difficulty>(
-                        segments: [
-                          for (final difficulty in Difficulty.values)
-                            ButtonSegment(
-                              value: difficulty,
-                              label: Text(
-                                difficulty.label,
-                                key: Key('difficulty_${difficulty.name}'),
-                              ),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.medium),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Saved game · ${session!.difficulty.label}',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: AppSpacing.small),
+                                FilledButton(
+                                  key: const Key('continue_game'),
+                                  onPressed: state.isReady
+                                      ? () => context.goNamed(Routes.game)
+                                      : null,
+                                  child: const Text('Continue game'),
+                                ),
+                              ],
                             ),
-                        ],
-                        selected: {_difficulty},
-                        onSelectionChanged: state.isReady
-                            ? (selection) =>
-                                  setState(() => _difficulty = selection.single)
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.large),
+                      ] else if (session != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.medium,
+                          ),
+                          child: Text(
+                            session.status.label,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      DifficultySelector(
+                        selected: _difficulty,
+                        onChanged: state.isReady
+                            ? (difficulty) =>
+                                  setState(() => _difficulty = difficulty)
                             : null,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.small),
                       if (active)
                         OutlinedButton(
                           key: const Key('new_game'),
