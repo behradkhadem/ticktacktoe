@@ -39,7 +39,28 @@ flutter test integration_test/game_flow_test.dart -d <device-id>
 
 The integration tests drive the real app and repository against isolated SQLite files. They inject a deterministic Easy opponent to verify the exact board, result, and history entries. Unit tests exercise the production strategies, including every legal human continuation against Hard.
 
-To check restoration on a device, start with a fresh installation and cold-start it in airplane mode. Start a game and wait for O’s reply. Terminate the app at the OS level, reopen it, and verify that Home offers Continue with the saved difficulty and board. Check that History stays empty until you confirm Restart, after which it shows one Abandoned entry. Use `adb shell am force-stop com.example.ticktacktoe` on Android, or `xcrun simctl terminate booted com.example.ticktacktoe` on a booted iOS simulator for the termination check.
+### Device verification
+
+Start with a fresh installation. On a phone, enable airplane mode and turn off Wi-Fi before launching. Start a game and confirm that X goes first. After O replies, record the board and difficulty. Terminate the app at the OS level, relaunch it, and verify that Home offers **Continue game** and restores both. History should be empty until you confirm Restart, after which it should contain exactly one Abandoned entry. With the device set to light appearance and a non-English language, also check the display name, dark theme, English labels and dates, and left-to-right layout.
+
+On Android, terminate the installed app with `adb shell am force-stop com.example.ticktacktoe` and reopen it from the launcher.
+
+On macOS, boot an iPhone simulator and run these commands from a clean checkout. Use the simulator UUID shown by `xcrun simctl list devices booted` for `SIMULATOR_ID`.
+
+```sh
+xcodebuild -version
+bash scripts/build_ios.sh
+xcrun simctl list devices booted
+xcrun simctl install "$SIMULATOR_ID" build/ios/iphonesimulator/Runner.app
+xcrun simctl launch "$SIMULATOR_ID" com.example.ticktacktoe
+# Play until O replies, then terminate and relaunch.
+xcrun simctl terminate "$SIMULATOR_ID" com.example.ticktacktoe
+xcrun simctl launch "$SIMULATOR_ID" com.example.ticktacktoe
+```
+
+Run the integration test separately with `flutter test integration_test/game_flow_test.dart -d "$SIMULATOR_ID"`. For an offline Simulator smoke test, disconnect the Mac from the network after installation and before cold launch. Use a physical iPhone for the airplane-mode check and record the actual test target. [Apple’s Simulator guide](https://developer.apple.com/library/archive/documentation/IDEs/Conceptual/iOS_Simulator_Guide/TestingontheiOSSimulator/TestingontheiOSSimulator.html)
+
+To check recovery between the two saves, launch a debug build and set a Dart breakpoint at the call to `_playOpponent` in `GameBloc._playHuman`. Tap an empty cell and terminate the process at that breakpoint, after X has saved. Relaunch, select **Continue game**, and verify that the original X is present, exactly one O was added, the turn is back to X, and History is unchanged.
 
 ## Architecture
 
@@ -52,7 +73,7 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 
 ## Submission status
 
-- Formatting and analysis passed, as did all 82 local tests and both integration scenarios on a Samsung SM S721B running Android 17. The Android build script produced the release APK from a clean source snapshot. The Windows host needed cached SQLite and AndroidX dependencies after the normal download endpoints failed. See [the verification ledger](docs/PROGRESS.md#5-verification-ledger) for the build conditions.
+- Formatting and analysis passed, as did all 82 local tests. Both integration scenarios previously passed on a Samsung SM S721B running Android 17. On the latest Android rebuild, the standard script hit HTTP 403 for AndroidX Test metadata. A retry with cached dependencies produced and verified the release APK. See [the verification ledger](docs/PROGRESS.md#5-verification-ledger) for the build conditions.
 - The installed Android release passed airplane-mode play, force-stop and Continue with the same board and difficulty, and Restart with one Abandoned history entry. A separate Android emulator run force-stopped the debug app after X was saved and before O could move. On reopening, the same session recovered O’s move once and history stayed unchanged.
 - iOS build, installation, offline play, and process-restoration checks require macOS with Xcode and an iOS test target. They remain open on the Windows host.
 - GitHub submission is pending. The local checkout has no configured remote.

@@ -12,10 +12,10 @@ This file records **what has actually been done, what has been verified, and wha
 | Active milestone | S5 — Partial |
 | Last updated | 2026-11-26 |
 | Last agent | Codex |
-| Branch / checkpoint | `main` / `chore(build): check iOS prerequisites and record Android recovery` |
-| Next action | Run the iOS build script and device checks on macOS, then finish GitHub submission. |
+| Branch / checkpoint | `main` / verification handoff for `1dc1a90` |
+| Next action | Follow the README device verification steps on macOS, then finish GitHub submission. |
 | Known blockers | iOS needs macOS and Xcode (B01). GitHub submission needs a remote (B02). |
-| Submission readiness | Android release, integration tests, offline restoration and recovery after termination between X and O saves verified. iOS verification and GitHub submission remain open. |
+| Submission readiness | The Android release rebuild passed with cached dependencies after the default build hit an HTTP 403. Android integration tests, offline restoration and recovery between the X and O saves were previously verified. iOS verification and GitHub submission remain open. |
 
 The owner has confirmed v1.1 product decisions. The iOS baseline build remains pending.
 
@@ -84,7 +84,7 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC13 | R10 | Read/write/replace failures and safe recovery/retry | Pass | DB rollback and invalid reads, Bloc read/move/NPC/replacement recovery, and widget tests for failed replacement and an ambiguous terminal write pass. |
 | AC14 | R10, R07 | History empty/error/retry, subscription cleanup, invalid board | Pass | DB rejects malformed snapshots, Cubit tests cover retained history and subscription cancellation, and widget tests distinguish an error from an empty list and exercise Retry. |
 | AC15 | R11 | Real E2E gameplay to result/history exactly once | Pass | V07 reaches a deterministic human win, checks the final board, and finds exactly one matching Easy history row on the attached Samsung. |
-| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | V08 produced the Android release APK from a clean source snapshot with cached dependencies and a temporary host Gradle configuration. The iOS build is blocked on macOS/Xcode (B01). |
+| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | The default Android run hit HTTP 403 for AndroidX Test metadata. The retry produced the Android release APK from the clean source snapshot with cached dependencies and a temporary Gradle init script (V08). iOS still requires macOS/Xcode (B01). |
 | AC17 | R13 | Complete GitHub source, lockfile, generated files and real commits | Partial | Local review confirmed source, lockfile, generated Drift code and incremental commits. GitHub submission remains open (B02). |
 | AC18 | R14, R18, R21 | Responsive UI, text scaling, contrast, semantics | Pass | Widget tests cover 320×568, 390×844 and 800×1024 at 2× text, 48 logical-pixel cell targets, and selection and cell semantics. See Android review in V12. |
 | AC19 | R15 | README instructions, decisions and incomplete requirement disclosure | Pass | README covers toolchains, setup, run/build/test commands, expected artifacts, architecture, decisions and open checks. |
@@ -100,18 +100,18 @@ Update the latest result per check; add a row only when a distinct check is need
 | Check | Command / verification | Latest result | Revision, environment and evidence |
 |---|---|---|---|
 | V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK/build-tools 36.0.0, and JDK 21.0.10. Doctor passed and licenses were accepted. Flutter detected the Samsung SM S721B (Android 17, API 37). iOS tooling is unavailable. |
-| V02 | `flutter pub get` | Pass | Initial pub.dev lookup returned HTTP 403 for `webdriver`. `flutter pub get --offline` resolved the SDK test dependencies from cache, and `flutter pub get` then passed with the updated lockfile. |
-| V03 | `dart run build_runner build` | Pass | S5 build script regenerated the Drift source in the clean source snapshot. It matched the tracked file byte for byte. |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | Rechecked Dart source at `842caeb`. Formatted 51 files with zero changes. |
-| V05 | `flutter analyze` | Pass | `flutter analyze --no-pub` reported no issues at `842caeb`. |
-| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --no-pub --reporter expanded` passed all 82 tests at `842caeb`. |
+| V02 | `flutter pub get` | Pass | Dependency resolution passed from a clean source snapshot of `1dc1a90`. No dependency versions changed in the lockfile. |
+| V03 | `dart run build_runner build` | Pass | The Android script regenerated the Drift source from a clean `git archive` of `1dc1a90`. It matched the tracked file byte for byte. |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | Rechecked Dart source at `1dc1a90`. All 51 files were already formatted. |
+| V05 | `flutter analyze` | Pass | `flutter analyze --no-pub` reported no issues at `1dc1a90`. |
+| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --no-pub --reporter expanded` passed all 82 tests at `1dc1a90`. |
 | V07 | `flutter test integration_test/game_flow_test.dart -d R5CY529JHQE --reporter expanded` | Pass | Both scenarios passed twice on the Samsung SM S721B. Temporary Gradle init scripts worked around HTTP 403 for AndroidX metadata. One used cached fixed versions offline and the other used Google Maven’s alternate endpoint for the affected test groups. |
-| V08 | `bash scripts/build_android.sh` (verify build type/output) | Pass | Git Bash built `build/app/outputs/flutter-apk/app-release.apk` (55,644,804 bytes) from a clean source snapshot with pre-cached SQLite binaries. A temporary Gradle init script used offline mode with cached AndroidX Test runner 1.3.0, rules 1.2.0 and Espresso core 3.3.0 after metadata and SQLite downloads failed. `aapt` verified Tick Tack Toe, min API 24 and target API 36. `apksigner` verified debug signing. SQLite is included for all three Android ABIs. |
-| V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Blocked | Git Bash syntax check passed. The script exited with code 1 on Windows with a macOS/Xcode diagnostic before dependency resolution. The macOS build and artifact remain unverified (B01). |
+| V08 | `bash scripts/build_android.sh` (verify build type/output) | Partial | Git Bash ran the script from a clean `git archive` of `1dc1a90`. The default run exited 1 at `:integration_test:checkReleaseAarMetadata` after HTTP 403 for AndroidX Test metadata at `storage.googleapis.com/download.flutter.io`. A retry with a temporary Gradle init script and cached runner 1.3.0, rules 1.2.0 and Espresso core 3.3.0 exited 0. `build/app/outputs/flutter-apk/app-release.apk` was 55,644,804 bytes. `aapt` confirmed Tick Tack Toe, min API 24 and target API 36. `apksigner` confirmed debug signing. The APK contains SQLite for all three Android ABIs. |
+| V09 | `bash scripts/build_ios.sh` (macOS/Xcode, simulator output) | Blocked | `bash -n` passed for both scripts at `1dc1a90`. The iOS script exited with code 1 under Git Bash on Windows with a macOS/Xcode diagnostic before dependency resolution. The macOS build and artifact remain unverified (B01). |
 | V10 | Android: installed app, offline, force-stop/reopen, history and restart | Pass | Installed the release APK via `adb -s R5CY529JHQE install -r`. With airplane mode on and Wi-Fi off, verified cold Home, X first, a committed X/O turn, OS `am force-stop` followed by `am start` with a new PID, and Continue restoring the same Hard board. History stayed empty until Restart created one Abandoned entry. Under Android light mode and Arabic app locale the app used a dark background and English labels/dates. Prior phone settings were restored. |
 | V11 | iOS: installed app, offline, terminate/reopen, history and restart | Blocked | Requires an iOS build and test target (B01). |
 | V12 | UI manual review: small/normal/large layout, text scale, accessibility, dark/English | Pass | Pixel_8_API_34, via `adb` screenshots, input and `uiautomator dump`. Reviewed 320, 411 and 800 logical-pixel widths, font scale 2.0 and Arabic app locale with Android in light mode. Confirmed scrolling to Restart, readable dialog and History, dark English UI, selection semantics, actionable empty cells and three labeled winning cells. |
-| V13 | Final source/README/GitHub review against SPEC §10 | Partial | Reviewed feature boundaries, DI, strategy selection, generated source, lockfile, scripts, README and local commit history. No GitHub remote is configured. |
+| V13 | Final source/README/GitHub review against SPEC §10 | Partial | Reviewed feature boundaries, DI, strategy selection, generated source, lockfile, scripts, README and local commit history. Rechecked the tracked source and added device verification commands to the README. `git remote -v` returned no entries. |
 | V14 | S0 Android baseline: `flutter build apk --release` | Pass | `build/app/outputs/flutter-apk/app-release.apk` (40.6 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24, and target API 36. `apksigner verify --print-certs` confirmed Android Debug signing. |
 | V15 | S2 Android SQLite packaging: `flutter build apk --release` | Pass | MVVM refactor: `build/app/outputs/flutter-apk/app-release.apk` (47.3 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. The APK contains `libsqlite3.so` for arm64-v8a, armeabi-v7a and x86_64. Device database use remains pending. |
 | V16 | S3 Android release: `flutter build apk --no-pub --release` | Pass | Windows build produced `build/app/outputs/flutter-apk/app-release.apk` (53.2 MB). `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24 and target API 36. `tar -tf` verified `libsqlite3.so` for all three ABIs. Device gameplay remains pending. |
@@ -134,6 +134,13 @@ Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference i
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-26 — Codex / S5 and S6 verification handoff
+
+- Re-ran clean-source dependency resolution and Drift generation, formatting, analysis, all 82 tests and both shell syntax checks at `1dc1a90` (V02–V06, V09).
+- Reproduced the default Android build’s metadata HTTP 403 and verified the release APK with the cache workaround (V08). No Android device was connected for this recheck. The existing Android device results remain recorded in V07, V10 and V18.
+- Added README steps to install the iOS simulator artifact, test offline play and confirm recovery after OS termination, including between the X and O saves. The iOS build and device checks still require macOS/Xcode. The GitHub destination is still missing.
+- The README and tracker updates are based on `1dc1a90` on `main`. Next, run the iOS checks on macOS and verify the GitHub submission when a destination is available.
 
 ### 2026-11-26 — Codex / S5 pending-turn restoration
 
