@@ -13,6 +13,7 @@ lib/
 ├── main.dart
 ├── app.dart
 ├── core/
+│   ├── constants/game_settings.dart
 │   ├── database/
 │   │   ├── persistance_service.dart
 │   │   ├── game_session_record.dart

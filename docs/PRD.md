@@ -59,7 +59,7 @@ The end user wants to start a short game, choose an appropriate opponent, leave 
 - Show current turn and selected difficulty; when the game ends show a clear human-perspective result: You won, Computer won, or Draw. Highlight a winning line (if multiple, one valid line suffices).
 - Restart while unfinished asks for confirmation, archives the existing session as Abandoned (even if no moves were made), and starts a new session with the same difficulty; after completion, restart/play again begins a new session with the same difficulty and does not remove the completed history entry. Change difficulty via Home/New game only.
 - Back returns to Home without abandoning or discarding progress. History remains reachable through Home. If reopening with an unfinished game, automatically restore it to the in-memory state and show Continue on Home; do not require the user to start over. A pending NPC turn is resolved automatically after loading.
-- Show brief busy/disabled state while saving or calculating; no minimum NPC delay. If a save fails, retain the last confirmed board and show actionable retry behavior. A terminal board is read-only.
+- Show a busy/disabled state while saving and during the computer turn. Wait 500 ms before calculating a pending computer move, including on restore or retry. If a save fails, retain the last confirmed board and show actionable retry behavior. A terminal board is read-only.
 
 ### History (`/history`)
 

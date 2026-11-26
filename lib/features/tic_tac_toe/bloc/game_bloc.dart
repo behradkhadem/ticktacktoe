@@ -4,6 +4,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/game_settings.dart';
 import '../model/data/difficulty.dart';
 import '../model/data/game_session.dart';
 import '../model/data/game_status.dart';
@@ -118,6 +119,7 @@ final class GameBloc extends Bloc<GameEvent, GameState> {
   ) async {
     emit(GameState(operation: GameOperation.busy, session: session));
     try {
+      await Future<void>.delayed(computerMoveDelay);
       final strategy = _opponents.forDifficulty(session.difficulty);
       final index = strategy.selectMove(session);
       final next = _engine.applyMove(

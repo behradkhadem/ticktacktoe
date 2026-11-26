@@ -21,6 +21,7 @@ import 'features/tic_tac_toe/fake_game_repository.dart';
 void main() {
   final locator = GetIt.instance;
   late FakeGameRepository repository;
+  late FirstAvailableStrategy strategy;
 
   setUp(() async {
     repository = FakeGameRepository();
@@ -28,7 +29,7 @@ void main() {
     await locator.unregister<GameRepository>();
     await locator.unregister<OpponentFactory>();
     locator.registerSingleton<GameRepository>(repository);
-    final strategy = FirstAvailableStrategy();
+    strategy = FirstAvailableStrategy();
     locator.registerSingleton(
       OpponentFactory(easy: strategy, medium: strategy, hard: strategy),
     );
@@ -155,6 +156,30 @@ void main() {
     expect(repository.active, recovered);
     expect(repository.reads, 1);
     expect(repository.ended, isEmpty);
+  });
+
+  testWidgets('waits 500 ms after saving X before calculating O', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, control('new_game'));
+
+    await tester.tap(control('cell_8'));
+    await tester.pump();
+    expect(repository.writes.single.board.cells[8], Player.human);
+    expect(find.bySemanticsLabel('Computer’s turn · O'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(control('cell_0')).onPressed, isNull);
+
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(strategy.calls, 0);
+    expect(repository.writes, hasLength(1));
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(strategy.calls, 1);
+    expect(repository.writes, hasLength(2));
+    expect(repository.active!.board.cells[0], Player.computer);
+    await tester.pumpAndSettle();
+    expect(find.text('Your turn · X'), findsOneWidget);
   });
 
   for (final (size, textScale) in [
