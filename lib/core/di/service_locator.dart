@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:get_it/get_it.dart';
 
+import '../../features/tic_tac_toe/bloc/game_bloc.dart';
+import '../../features/tic_tac_toe/bloc/history_cubit.dart';
 import '../../features/tic_tac_toe/model/game_engine.dart';
 import '../../features/tic_tac_toe/model/opponent/minimax_strategy.dart';
 import '../../features/tic_tac_toe/model/opponent/opponent_factory.dart';
@@ -30,6 +32,17 @@ abstract final class ServiceLocator {
         medium: TacticalStrategy(random: Random()),
         hard: const MinimaxStrategy(),
       ),
+    );
+    locator.registerFactory(
+      () => GameBloc(
+        repository: locator<GameRepository>(),
+        engine: locator<GameEngine>(),
+        opponents: locator<OpponentFactory>(),
+        now: DateTime.now,
+      ),
+    );
+    locator.registerFactory(
+      () => HistoryCubit(repository: locator<GameRepository>()),
     );
   }
 }
