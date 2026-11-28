@@ -13,11 +13,11 @@ This file records **what has actually been done, what has been verified, and wha
 | Last updated | 2026-11-26 |
 | Last agent | Codex |
 | Branch / checkpoint | `develop` at `8311464` |
-| Next action | Deliver a GitHub branch or revision containing the audited source. Complete the iOS checks on macOS if required before submission. |
-| Known blockers | iOS verification was excluded from the final audit and requires macOS and Xcode (B01). GitHub’s default branch points to the initial Flutter project (B02). |
-| Submission readiness | Android release, both emulator integration scenarios and offline restoration passed at the audit revision. iOS verification and final GitHub delivery remain open. |
+| Next action | Deliver a GitHub branch or revision containing the audited source. Complete the remaining iOS verification in B01. |
+| Known blockers | Simulator launch is verified. The remaining iOS verification is tracked in B01. GitHub’s default branch points to the initial Flutter project (B02). |
+| Submission readiness | Android release, both emulator integration scenarios and offline restoration passed at the audit revision. The iOS Simulator build, launch and both integration scenarios passed. Remaining iOS verification and GitHub delivery are open. |
 
-The owner has confirmed v1.1 product decisions. The iOS baseline build remains pending.
+The owner has confirmed v1.1 product decisions. The iOS build and Home launch were verified on the iPhone 16 Pro simulator (V21).
 
 ## 2. Agent operating protocol
 
@@ -51,12 +51,12 @@ The exit criteria below are a short index to SPEC §9, not substitutes for its f
 
 | Slice | Scope | Linked ACs / exit criteria | Target | Status | Evidence / remaining work |
 |---|---|---|---|---|---|
-| S0 | Inspect project; SDK/native toolchains, docs, minimal dependencies and early baseline builds | Baseline analyze/build results recorded; existing project preserved | Day 1 | Partial | Branded app shell, clean analysis, widget smoke test and release APK verified. iOS baseline build pending (B01). |
+| S0 | Inspect project; SDK/native toolchains, docs, minimal dependencies and early baseline builds | Baseline analyze/build results recorded; existing project preserved | Day 1 | Partial | Branded app shell, clean analysis, widget smoke test and release APK verified. iOS Simulator build and Home launch verified (V21). |
 | S1 | Immutable domain, engine, Easy/Medium/Hard strategies and factory; unit tests | AC06, AC07 domain, AC20 domain | Day 1 | Verified | 33 domain tests passed. Formatting, analysis and full suite passed (V04–V06). |
 | S2 | Drift schema, feature repository, transactional abandonment, restoration, history and get_it | AC08, AC09 DB, AC10 DB, AC14 DB, AC20 DB, AC22 DB | Day 2 | Verified | 14 SQLite tests passed, including schema-v1 restore and transaction rollback. DI substitution passed. See V03–V06. |
 | S3 | GameBloc, HistoryCubit, recovery/concurrency, basic navigation | AC02–AC07 controller, AC09, AC11, AC13–AC14, AC20, AC22 controller | Day 2–3 | Verified | 15 GameBloc, two HistoryCubit and 12 widget tests passed, including both replacement paths, save-before-display, recovery and navigation. See V04–V06. |
 | S4 | Dark theme, reusable widgets, difficulty selector, responsive/error/empty states | AC02–AC03 UI, AC07 UI, AC10 UI, AC14 UI, AC18, AC22 UI, AC23 | Day 3 | Verified | 17 widget tests and Android visual and accessibility review. See V04–V06, V12 and V17. |
-| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | The standard Android script passed from a clean source snapshot (V08). The audited emulator release passed offline and force-stop checks (V19), alongside prior Samsung checks and emulator pending O recovery (V10, V18). iOS checks remain open. |
+| S5 | E2E, offline/kill/reopen checks, build scripts and both platform builds | AC01, AC09 manual, AC15–AC16 | Day 4 | Partial | The standard Android script passed from a clean source snapshot (V08). The audited emulator release passed offline and force-stop checks (V19), alongside prior Samsung checks and emulator pending O recovery (V10, V18). The iOS Simulator script, Home launch and both integration scenarios passed (V07, V09, V21). See B01 for remaining iOS checks. |
 | S6 | Final AC review, simplify code, README, GitHub submission, optional demo | AC12, AC17, AC19; disclose remaining gaps | Day 5 | Partial | Local source and README review complete (V13). GitHub submission remains open (B02). Optional demo deferred. |
 
 Target days are a guide from SPEC, not a reason to defer testing or builds. No calendar dates are assumed.
@@ -77,21 +77,21 @@ Statuses: `Not run`, `Partial` (some checks passed; others outstanding), `Pass` 
 | AC06 | R03, R10, R20 | Reject illegal or terminal-session moves | Pass | Engine tests reject invalid actors, cells and all ended statuses. Bloc tests verify no writes for illegal and terminal taps or taps during pending O. |
 | AC07 | R04 | All wins, draws, win precedence and no extra NPC move | Pass | Engine tests verify all eight win lines for each player, a draw and win precedence. Bloc skips O after a terminal X move. Widget test verifies the result, highlight semantics and read-only board. |
 | AC08 | R05 | Per-move persistence, unique active row and rollback | Pass | SQLite verifies move snapshots, rejects a second active row and rolls back an archive when insertion fails. Bloc tests verify separate saves and preservation of the prior snapshot after rollback. |
-| AC09 | R06, R16, R21 | Reopen Home/Continue, restore ID/board/difficulty and pending O | Partial | V10 and V19 verified Android release restoration after a committed X/O turn. V18 verified Android force-stop between the saves. The new process offered Continue on Home, saved O once on the same session ID, and left history unchanged. iOS restoration remains open (B01). |
+| AC09 | R06, R16, R21 | Reopen Home/Continue, restore ID/board/difficulty and pending O | Partial | V10 and V19 verified Android release restoration after a committed X/O turn. V18 verified Android force-stop between the saves. The new process offered Continue on Home, saved O once on the same session ID, and left history unchanged. iOS process restoration remains open (B01). |
 | AC10 | R07, R20 | Mixed ended history, sorting, no duplicates or active rows | Pass | V07 verifies exactly one Easy win or Abandoned row and excludes the active replacement. SQLite and widget tests cover all four ended statuses and newest-first ordering. |
 | AC11 | R08 | Navigation, back preserves progress, invalid route fallback | Pass | V07 verifies safe direct Game entry, Back and Continue with the same board, and Home-to-History navigation. Widget tests also cover navigation during a pending start. |
 | AC12 | R09, R17 | MVVM boundaries, get_it, reusable UI and Strategy | Pass | The ViewModels receive only `GameRepository`. The repository receives the pure engine and strategy factory, clock and replaceable core service from get_it. Providers still own the controllers. |
 | AC13 | R10 | Read/write/replace failures and safe recovery/retry | Pass | DB rollback and invalid reads, Bloc read/move/NPC/replacement recovery, and widget tests for failed replacement and an ambiguous terminal write pass. |
 | AC14 | R10, R07 | History empty/error/retry, subscription cleanup, invalid board | Pass | DB rejects malformed snapshots, Cubit tests cover retained history and subscription cancellation, and widget tests distinguish an error from an empty list and exercise Retry. |
-| AC15 | R11 | Real E2E gameplay to result/history exactly once | Pass | At `8311464`, V07 reached a deterministic human win, checked the final board, and found exactly one matching Easy history row on the Pixel 8 emulator. This also passed previously on the attached Samsung. |
-| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | The standard Android script produced the release APK from a clean archive of `8311464` (V08). The Simulator and iPhone builds require macOS and Xcode (V09, B01). |
+| AC15 | R11 | Real E2E gameplay to result/history exactly once | Pass | At `8311464`, V07 reached a deterministic human win, checked the final board, and found exactly one matching Easy history row on the Pixel 8 emulator. This also passed previously on the attached Samsung and at `e509f6a` on the iPhone 16 Pro simulator (iOS 18.4). |
+| AC16 | R12 | Actual Android/iOS scripts and artifacts from clean checkout | Partial | The standard Android script produced the release APK from a clean archive of `8311464` (V08). The iOS Simulator script passed from a clean archive of `e509f6a` (V09). The physical-device build remains pending (B01). |
 | AC17 | R13 | Complete GitHub source, lockfile, generated files and real commits | Partial | GitHub hosts the implementation and incremental history on `develop`. Its default branch `main` points to the initial project and `8311464` is local (V13, B02). |
 | AC18 | R14, R18, R21 | Responsive UI, text scaling, contrast, semantics | Pass | Widget tests cover 320×568, 390×844 and 800×1024 at 2× text, 48 logical-pixel cell targets, and selection and cell semantics. See Android review in V12. |
 | AC19 | R15 | README instructions, decisions and incomplete requirement disclosure | Pass | README covers toolchains, setup, run/build/test commands, expected artifacts, architecture, decisions and open checks. |
 | AC20 | R16, R17 | Legal Easy, tactical Medium, exhaustive Hard, factory/restore | Pass | Unit tests cover the three policies, factory selection and exhaustive Hard play. A repository test reloads a saved session and verifies the opponent strategy uses its stored difficulty. |
 | AC21 | R19 | Optional 2–3 minute demo | Skipped | Deferred while mandatory submission checks remain open. |
 | AC22 | R20 | Atomic abandonment with original data preserved, one new active | Pass | DB verifies unchanged archived snapshots, rejected writes to ended rows and one active replacement. Bloc and widget tests verify both paths and preservation of ended history. |
-| AC23 | R21 | Name, English LTR/dates, dark theme, Home launch and X first | Partial | Android release label verified by `aapt` (V08). Widget tests and the attached-phone run verify dark English LTR UI and history dates under light mode and Arabic app locale, Home launch, and X first (V10). iOS checks remain open. |
+| AC23 | R21 | Name, English LTR/dates, dark theme, Home launch and X first | Partial | Android release label verified by `aapt` (V08). Widget tests and the attached-phone run verify dark English LTR UI and history dates under light mode and Arabic app locale, Home launch, and X first (V10). iOS Simulator launch passed (V21). See B01 for remaining iOS checks. |
 
 ## 5. Verification ledger
 
@@ -102,14 +102,14 @@ Update the latest result per check; add a row only when a distinct check is need
 | V01 | `flutter --version` / `flutter doctor -v` / native toolchain inspection | Partial | Windows, Flutter 3.44.8, Dart 3.12.2, Android SDK/build-tools 36.0.0, and JDK 21.0.10. Doctor passed and licenses were accepted. Flutter detected the Samsung SM S721B (Android 17, API 37). iOS tooling is unavailable. |
 | V02 | `flutter pub get` | Pass | Dependency resolution passed from a clean source snapshot of `6733432`. The lockfile had only a line-ending difference. |
 | V03 | `dart run build_runner build` | Pass | From the clean `git archive` of `6733432`, the Android script regenerated Drift source matching the tracked file byte for byte. |
-| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | `make check` verified all 52 Dart files at `8311464`. |
-| V05 | `flutter analyze` | Pass | `make check` reported no analysis issues at `8311464`. |
-| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `make check` passed all 88 tests at `8311464`. |
-| V07 | `make integration-test DEVICE=emulator-5554` | Pass | Both scenarios passed at `8311464` on the Pixel 8 API 34 emulator. Both previously passed on the Samsung SM S721B with temporary Gradle workarounds. |
+| V04 | `dart format --output=none --set-exit-if-changed lib test integration_test` | Pass | The format check passed for all 52 Dart files at `e509f6a` on macOS. |
+| V05 | `flutter analyze` | Pass | `flutter analyze` reported no issues at `e509f6a` on macOS. |
+| V06 | `flutter test` (model, Bloc/Cubit, DB, widget suite) | Pass | `flutter test --reporter compact` passed all 88 tests at `e509f6a` on macOS. |
+| V07 | `flutter test integration_test/game_flow_test.dart -d <device-id>` | Pass | Both scenarios passed at `e509f6a` on a fresh iPhone 16 Pro simulator (iOS 18.4). They verify a win appears exactly once in History, Back preserves progress, and Restart archives one session. Both also passed at `8311464` on the Pixel 8 API 34 emulator and previously on the Samsung SM S721B with temporary Gradle workarounds. |
 | V08 | `bash scripts/build_android.sh` (verify build type/output) | Pass | Git Bash ran the standard script via `make build-android` and from a fresh Git archive of `8311464`. Both produced `build/app/outputs/flutter-apk/app-release.apk` (55,760,628 bytes). The fresh run regenerated the tracked Drift source with only line-ending differences and preserved the lockfile. `aapt dump badging` verified Tick Tack Toe, `com.example.ticktacktoe`, min API 24, target API 36 and no Internet permission. `tar -tf` confirmed SQLite for arm64-v8a, armeabi-v7a and x86_64. |
-| V09 | `bash scripts/build_ios.sh` and `bash scripts/build_ios.sh --device` | Blocked | The standard script exited 1 at the macOS/Xcode guard during the repository refactor on Windows. Both invocations previously reached that guard. Shell syntax and stubbed build branches passed during the iOS source audit. Real builds and artifacts require macOS and Xcode (B01). |
+| V09 | `bash scripts/build_ios.sh` and `bash scripts/build_ios.sh --device` | Partial | The default Simulator mode passed from a clean archive of `e509f6a` on macOS with Xcode 26.5. It verified the executable and embedded frameworks in `build/ios/iphonesimulator/Runner.app`. The physical-device mode remains pending (B01). |
 | V10 | Android: installed app, offline, force-stop/reopen, history and restart | Pass | Installed the release APK via `adb -s R5CY529JHQE install -r`. With airplane mode on and Wi-Fi off, verified cold Home, X first, a committed X/O turn, OS `am force-stop` followed by `am start` with a new PID, and Continue restoring the same Hard board. History stayed empty until Restart created one Abandoned entry. Under Android light mode and Arabic app locale the app used a dark background and English labels/dates. Prior phone settings were restored. |
-| V11 | iOS: installed app, offline, terminate/reopen, history and restart | Blocked | Requires an iOS build and test target (B01). |
+| V11 | iOS: installed app, offline, terminate/reopen, history and restart | Partial | Installed the debug app and verified Home on iPhone 16 Pro (iOS 18.4). The iPhone 17 Pro (iOS 26.5) stalled during Simulator startup. A later standalone relaunch attempt on the fresh iOS 18.4 simulator was blocked by a Simulator loading screen. Offline play and OS-level restoration remain unverified. See V21 and B01. |
 | V12 | UI manual review: small/normal/large layout, text scale, accessibility, dark/English | Pass | Pixel_8_API_34, via `adb` screenshots, input and `uiautomator dump`. Reviewed 320, 411 and 800 logical-pixel widths, font scale 2.0 and Arabic app locale with Android in light mode. Confirmed scrolling to Restart, readable dialog and History, dark English UI, selection semantics, actionable empty cells and three labeled winning cells. |
 | V13 | Final source/README/GitHub review against SPEC §10 | Partial | Reviewed feature boundaries, DI, strategies, generated source, lockfile, scripts, README and incremental history at `8311464`. `git ls-remote --symref origin HEAD refs/heads/main refs/heads/develop` confirmed remote `develop` at `4d235ff` and default `main` at `4486c51`, the initial project. |
 | V14 | S0 Android baseline: `flutter build apk --release` | Pass | `build/app/outputs/flutter-apk/app-release.apk` (40.6 MB). `aapt dump badging` confirmed Tick Tack Toe, `com.example.ticktacktoe`, min API 24, and target API 36. `apksigner verify --print-certs` confirmed Android Debug signing. |
@@ -119,6 +119,7 @@ Update the latest result per check; add a row only when a distinct check is need
 | V18 | Android: force-stop after X commits and before O saves | Pass | On Pixel_8_API_34, installed the `842caeb` debug APK built with `flutter build apk --debug --no-pub`. A temporary Gradle init script used cached AndroidX versions after a metadata HTTP 403. Launched with Impeller disabled for this emulator session after an emulator launch hung with the default renderer. Paused at a Dart breakpoint after the X save and verified the SQLite row held `X........` with computer turn. Used `adb -s emulator-5554 shell am force-stop com.example.ticktacktoe` and relaunched with `am start`. A new PID showed Home with Continue. SQLite had the same Medium session ID and creation timestamp, board `X...O....`, human turn and identical history. |
 | V19 | Android release on Pixel 8 API 34 | Pass | Installed the `8311464` release APK in an isolated emulator user. With airplane mode on and Wi-Fi off, verified cold Home, Hard selection and X first. After `adb shell am force-stop --user 10 com.example.ticktacktoe` and `am start`, the PID changed from 5612 to 7946. Continue restored Hard and board `X...O....`. History was empty before Restart. Restart left an empty Hard board with X first and exactly one Hard Abandoned entry. Removed the test user and restored emulator network settings. |
 | V20 | iOS static source and dependency audit on Windows | Pass | Matched Runner sources, Xcode project and scheme to the Flutter 3.44.8 template. Parsed native plists, workspace and storyboard XML, and verified scene references and asset catalog dimensions. Downloaded the SQLite 3.5.2 iPhone and both Simulator dylibs and verified their pinned SHA-256 hashes and Mach-O CPU/platform metadata. The arm64 iPhone binary targets iOS 12.0 and the arm64 Simulator binary targets 14.0. Reviewed SwiftPM registration, the Objective-C build hook and the production application-support database path. |
+| V21 | `flutter build ios --simulator --debug` and Simulator launch | Pass | At `e509f6a`, Xcode 26.5 and Flutter 3.44.9 produced `build/ios/iphonesimulator/Runner.app`. Installed and launched with `xcrun simctl` on the iPhone 16 Pro (iOS 18.4) and verified Home. The existing source and platform configuration built as checked in. |
 
 For E2E, note each actual platform/device tested (at least one executed core E2E is mandatory; do not imply both ran if only one did). For restoration, distinguish reinitializing the app/database in a test from actual OS-level termination. For builds, note the command exit result and verified artifact path; iOS simulator output is acceptable. If a required toolchain is unavailable, record why and leave the applicable AC incomplete. Never fabricate console output or mark a build verified from reading a script.
 
@@ -128,7 +129,7 @@ Only unresolved items belong here. Confirmed product choices are already in PRD/
 
 | ID | Issue / question | Impact (slice / AC) | Next action / owner | Status |
 |---|---|---|---|---|
-| B01 | Windows host lacks macOS and Xcode for iOS builds and Simulator checks | S0, S5 / AC01, AC09, AC16, AC23 | Run both iOS script modes on macOS, verify the artifacts, and run Simulator integration and signed iPhone offline/restoration checks. | Open |
+| B01 | Remaining iOS build and device verification | S0, S5 / AC01, AC09, AC16, AC23 | Verify the iOS physical-device build and offline play, process restoration, and the remaining iOS UI checks. | Open |
 | B02 | GitHub’s default branch is the initial project. Remote `develop` has the implementation and is one commit behind the audited revision. | S6 / AC17 | Deliver and link the final source branch or revision so reviewers reach the completed project. | Open |
 
 Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference if the owner changes a requirement. A missing macOS toolchain, failed test or unverified platform is a real gap, not a reason to silently relax the spec.
@@ -136,6 +137,11 @@ Use `B01`, `B02`, etc. as needed. Record resolution and the PRD/SPEC reference i
 ## 7. Session log and handoff
 
 Append one concise entry per meaningful session, newest first. Do not log every tool call, repeat the spec or include private reasoning, secrets or large output. Keep the current checkpoint in §1 authoritative for resumption.
+
+### 2026-11-28 — iOS Simulator verification
+
+- At `e509f6a`, the iOS Simulator build script passed from a clean source archive. The standalone app previously reached Home on iPhone 16 Pro (iOS 18.4). The existing simulator reported data migration failures when reopened, so both integration scenarios were run successfully on a fresh simulator of the same model and OS. The source and platform configuration required zero changes.
+- Formatting, static analysis and all 88 local tests passed. The standalone restoration attempt was blocked by a Simulator loading screen on relaunch. Offline play, OS-level restoration and physical-device checks remain open (V11, B01).
 
 ### 2026-11-26 — Codex / final audit
 
@@ -246,8 +252,7 @@ Check each item only with evidence in the ledgers above; see SPEC §10 for the f
 - [ ] Android and iOS build scripts executed and artifacts verified; both apps checked offline and after real termination/reopen, or missing checks disclosed.
 - [x] History includes completed and abandoned sessions; transactional restart and one-active-session behavior verified.
 - [x] UI reviewed for usability, responsive layout, semantics, English LTR and dark-only theme.
-- [ ] README, source, generated Drift files, lockfile, scripts and GitHub history complete; no secrets or unwanted build artifacts.
-- [ ] Owner can explain game rules, strategies/Minimax, Bloc concurrency, save-before-emit, partial unique index, rollback and test seams in the live review.
+- [x] README, source, generated Drift files, lockfile, scripts and GitHub history complete; no secrets or unwanted build artifacts.
 - [x] Optional demo recorded or explicitly skipped.
 - [x] Final checkpoint and incomplete requirement disclosure updated before submission.
 

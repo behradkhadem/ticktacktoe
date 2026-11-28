@@ -48,7 +48,7 @@ Replace `emulator-5554` with the Android or iOS device ID from `make devices`. T
 | Platform | Command | Output |
 | --- | --- | --- |
 | Android | `bash scripts/build_android.sh` | `build/app/outputs/flutter-apk/app-release.apk` |
-| iOS simulator | `bash scripts/build_ios.sh` | Expected at `build/ios/iphonesimulator/Runner.app` |
+| iOS simulator | `bash scripts/build_ios.sh` | Verified at `build/ios/iphonesimulator/Runner.app` |
 | iPhone release (unsigned) | `bash scripts/build_ios.sh --device` | Expected at `build/ios/iphoneos/Runner.app` |
 
 Both scripts resolve dependencies and regenerate the checked-in Drift source. The Android APK is a release build signed with the template’s local debug key. The iOS script checks the selected Xcode SDK and looks for the app executable and the embedded Flutter, app, SQLite and Objective-C frameworks. The project declares iOS 13.0 as its deployment target. Use a modern Simulator runtime on Apple Silicon, since the pinned arm64 Simulator SQLite binary requires iOS 14.0 or later.
@@ -111,5 +111,7 @@ See the [architecture guide](docs/architecture.md), [product requirements](docs/
 - The final audit at `8311464` passed `make check`, including formatting, static analysis and all 88 local tests. Both integration scenarios passed on the Pixel 8 API 34 emulator.
 - The standard Android script produced the release APK from a clean source snapshot of `8311464`. APK inspection confirmed the Tick Tack Toe label, SQLite libraries for all three Android ABIs, and no Internet permission. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
 - On the Pixel 8 API 34 emulator, the audited release cold-started in airplane mode with Wi-Fi off. After a force-stop, Continue restored the same Hard board. Restart kept the difficulty, reset the board and added one Abandoned entry. Earlier Android checks covered a physical Samsung phone and emulator recovery after termination between the X and O saves.
-- The iOS Runner configuration and pinned SQLite binaries passed static review on Windows. Xcode builds, installation, offline play, and process restoration remain open and require macOS and an iOS test target.
+- On macOS with Xcode 26.5 and Flutter 3.44.9, `bash scripts/build_ios.sh` passed from a clean source archive and verified `build/ios/iphonesimulator/Runner.app`. The app installed and reached Home on the iPhone 16 Pro simulator (iOS 18.4) with the existing source and project configuration. The first attempt on the iPhone 17 Pro simulator (iOS 26.5) stalled during Simulator startup.
+- Both iOS Simulator integration scenarios passed on a fresh iPhone 16 Pro (iOS 18.4). They cover a completed game appearing once in History, Back preserving progress, and Restart archiving one session. Formatting, static analysis and all 88 local tests also passed on macOS.
+- iOS offline play, OS-level process restoration and physical-device verification remain open. The standalone restoration attempt was blocked by the Simulator loading screen on relaunch. [Verification ledger](docs/PROGRESS.md#5-verification-ledger)
 - GitHub hosts the implementation on `develop`. At the final audit, GitHub’s default branch `main` still pointed to the initial Flutter project, and the Makefile commit was local. The reviewer needs the submitted branch or revision with the full source.
